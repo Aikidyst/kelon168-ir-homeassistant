@@ -222,10 +222,37 @@ async def electra_model():
     SENT.clear(); await ent.async_turn_off(); assert SENT == []
     print("electra OK")
 
+from ir_climate import kelon168_hisense as hs  # noqa: E402
+
+async def hisense_model():
+    SENT.clear()
+    entry, ent, states = new_entity("kelon168_hisense")
+    await ent.async_added_to_hass()
+    assert climate.HVACMode.AUTO not in ent._attr_hvac_modes
+    await ent.async_set_temperature(temperature=26); await ent.async_set_fan_mode("low")
+    assert SENT == []
+    await ent.async_set_hvac_mode(climate.HVACMode.HEAT)
+    assert [c.get_raw_timings() for c in SENT] == [hs.turbo_timings(), hs.frame_timings(hs.state_after_turbo("heat", 26, "low"))]
+    SENT.clear()
+    await ent.async_set_temperature(temperature=27)
+    assert [c.get_raw_timings() for c in SENT] == [hs.frame_timings(hs.button_frame("heat", 27, "low", powered=True, command="temperature"))]
+    SENT.clear()
+    await ent.async_set_fan_mode("high")
+    assert [c.get_raw_timings() for c in SENT] == [hs.frame_timings(hs.button_frame("heat", 27, "high", powered=True, command="fan"))]
+    SENT.clear()
+    await ent.async_turn_off()
+    assert [c.get_raw_timings() for c in SENT] == [
+        hs.turbo_timings(),
+        hs.frame_timings(hs.button_frame("fan_only", 27, "high", powered=True, command="mode")),
+        hs.frame_timings(hs.button_frame("fan_only", 27, "high", powered=False, command="power"))]
+    SENT.clear(); await ent.async_turn_off(); assert SENT == []
+    print("hisense variant OK")
+
 async def main():
     await air_one()
     await kelon()
     await coolix_model()
     await electra_model()
+    await hisense_model()
 
 asyncio.run(main())

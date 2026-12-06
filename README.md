@@ -19,6 +19,7 @@ a guarantee: check that your remote matches before relying on it.
 | **Haier AC176** | Tadiran Air One INV | Tadiran Air One INV 180 (working: cool, heat, dry, fan, turbo, quiet, swing, I Follow) |
 | **Kelon168** | Kelon, Hisense, Electra, Tadiran, Airwell, Emailair, Tornado | Verified on hardware: Tornado MASTER-17A PLUS (power on and off, mode, temperature, fan) |
 | **Electra protocol** (untested) | Electra Classic INV 17 / AXW12DCS (remote YKR-M/003E), AEG, AUX, Centek, Electrolux, Frigidaire, Subtropic | **Untested.** Built from the IRremoteESP8266 layout only, never tried on a unit; the power bit and swing bits are guesses |
+| **Kelon168, Hisense variant** (untested) | Hisense AST-09UW4RVETG00A (remote DG11R2-01) | **Untested.** Same protocol, driven with button frames and a three frame power off, following IRremoteESP8266 and an independent experimental integration; see [`docs/protocol-kelon168-hisense.md`](docs/protocol-kelon168-hisense.md) |
 | **Coolix** | Elco, Electra (A INV 170 / WMD12DCA), Beko and Midea units that send Coolix frames, and other Coolix remotes | Frames verified against 13 captures from an Elco ELCO 15 / WMD12FXN remote (remote S08N3). The same remote also operates an Electra A INV 170 / WMD12DCA. Beko BINR 070/071 and Midea MS12FU / MSABAU-07 are listed as Coolix in IRremoteESP8266 but not tested here. Hardware test of the integration pending |
 
 Coolix remotes send 48 bits twice, every byte followed by its inverse, starting `B2 4D`. Fan only is
@@ -116,6 +117,7 @@ custom_components/ir_climate/   the integration
   const.py                      constants
   protocol.py                   Haier AC176 frame builder
   kelon168.py                   Kelon168 frame builder
+  kelon168_hisense.py           Kelon168 Hisense variant (untested)
   coolix.py                     Coolix frame builder
   electra.py                    Electra frame builder (untested)
   brand/                        icon
@@ -125,13 +127,14 @@ docs/
   protocol-haier-ac176.md       Haier AC176 protocol notes
   protocol-coolix.md            Coolix protocol notes (Elco, Electra A INV 170)
   protocol-electra.md           Electra protocol notes (untested)
+  protocol-kelon168-hisense.md  Kelon168 Hisense variant notes (untested)
 tests/                          offline tests (no Home Assistant needed)
 .github/workflows/validate.yml  hassfest, HACS check and tests
 legacy/                         earlier Tuya and Broadlink script versions (history only)
 hacs.json                       HACS metadata
 ```
 
-Run the tests with `python3 -I tests/test_kelon168.py`, `python3 -I tests/test_coolix.py`, `python3 -I tests/test_electra.py` and `python3 -I tests/test_entity_stub.py`.
+Run the tests with `python3 -I tests/test_kelon168.py`, `python3 -I tests/test_kelon168_hisense.py`, `python3 -I tests/test_coolix.py`, `python3 -I tests/test_electra.py` and `python3 -I tests/test_entity_stub.py`.
 
 ---
 
@@ -158,6 +161,7 @@ What each protocol is based on:
 Related projects and references:
 
 - [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266): Arduino/ESP IR library with Kelon168, Coolix and Electra support (the supported brands list is [here](https://github.com/crankyoldgit/IRremoteESP8266/blob/master/SupportedProtocols.md))
+- [darkimage404/hisense-kelon168-homeassistant](https://github.com/darkimage404/hisense-kelon168-homeassistant): an independent, experimental Kelon168 integration for Hisense units on the same infrared platform (LGPL-2.1); it credits this project for the Turbo power workaround
 - [ESPHome IR climate](https://esphome.io/components/climate/climate_ir.html): climate components for IR units, including Coolix
 - [Home Assistant infrared entity platform](https://developers.home-assistant.io/docs/core/entity/infrared): the emitter and consumer model this integration follows
 - [`legacy/`](legacy/README.md): the earlier Tuya local version and the Broadlink Jinja script this project grew from

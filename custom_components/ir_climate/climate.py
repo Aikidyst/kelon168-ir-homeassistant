@@ -1,6 +1,7 @@
 """Climate platform for IR Climate."""
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 import logging
 import time
@@ -150,7 +151,9 @@ class IrClimate(InfraredEmitterConsumerEntity, ClimateEntity, RestoreEntity):
             new = replace(prev, **changes)
             follow = self._follow_value()
             frames = self._spec.build(prev, replace(new, follow_temp=follow))
-            for timings in frames:
+            for n, timings in enumerate(frames):
+                if n and self._spec.frame_delay:
+                    await asyncio.sleep(self._spec.frame_delay)
                 await self._send_command(IrCommand(timings, self._spec.modulation))
             rt.ac_state = new
             if frames and follow is not None:
