@@ -106,17 +106,28 @@ value.
 
 ```
 custom_components/ir_climate/   the integration
+  __init__.py                   setup, shared runtime state
+  config_flow.py                setup and options flow
+  climate.py                    the climate entity (assumed state, I Follow resend)
+  switch.py                     I Follow switch
+  number.py                     I Follow interval number
   models.py                     one entry per protocol family
-  number.py                     I Follow interval number entity
+  command.py                    raw timings command sent through the emitter
+  const.py                      constants
   protocol.py                   Haier AC176 frame builder
   kelon168.py                   Kelon168 frame builder
   coolix.py                     Coolix frame builder
   electra.py                    Electra frame builder (untested)
-docs/protocol.md                Kelon168 protocol notes
-docs/protocol-haier-ac176.md    Haier AC176 protocol notes
-docs/protocol-coolix.md         Coolix protocol notes (Elco, Electra A INV 170)
-docs/protocol-electra.md        Electra protocol notes (untested)
+  brand/                        icon
+  strings.json, translations/   UI texts
+docs/
+  protocol.md                   Kelon168 protocol notes
+  protocol-haier-ac176.md       Haier AC176 protocol notes
+  protocol-coolix.md            Coolix protocol notes (Elco, Electra A INV 170)
+  protocol-electra.md           Electra protocol notes (untested)
 tests/                          offline tests (no Home Assistant needed)
+.github/workflows/validate.yml  hassfest, HACS check and tests
+hacs.json                       HACS metadata
 ```
 
 Run the tests with `python3 -I tests/test_kelon168.py`, `python3 -I tests/test_coolix.py`, `python3 -I tests/test_electra.py` and `python3 -I tests/test_entity_stub.py`.
