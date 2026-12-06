@@ -22,12 +22,11 @@ Byte layout (see the README in the backup for the full table):
   20     lookup by byte 15
 
 The unit has no absolute power bit in the state frame: switching on sends the fixed
-power frame and then the state frame; switching off sends the power frame and then the
-fixed off frame.
+Turbo frame and then the state frame; switching off sends the Turbo frame and then the
+power toggle frame.
 """
 from __future__ import annotations
 
-import base64
 from dataclasses import dataclass, replace
 
 TICK_US = 8192 / 269
@@ -60,9 +59,13 @@ _ONE_SPACE = 54
 _GAP = 255
 _HEADER = (286, 145)
 
-# Recorded fixed frames (Broadlink packets, base64), decoded to ticks on first use.
-_POWER_B64 = "JgBZAQABHpESNhI2EhISEhISEhISEhI2EhISNhI2EhISEhISEhISEhI2EhISEhISEhISEhISEhISEhI2EhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEjYSEhISEjYS/xISEhISNhI2EhISEhISEjYSEhISEhISNhI2EjYSEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISNhI2EjYSEhISEjYSEhISEv8SEhISEhISEhISEhISEhISEhISEhI2EhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEjYSEhISEhISEhISEhISEhISEhISEhISEhISEhISEjYSNhISEhISEhISEg=="
-_OFF_B64 = "JgBeAQABHpESNhI2EhMRExISEhMSExI2EhISNhI2EhMRExITERMSExE2EjYSNxETEhISExITEhISEhI2EhMRExI2EjcSNhITEhISEhISEhISExITERMSExETERMSEhISEhMSEhITEhIS/xISEjYSExISEjYSExITEjYSEhI2EjYSExE3EhMRExITEhISEhISEhISExITERMSExETERMSEhISEhMSEhITEhMRExETEhISEhITEhISExISEhISFBATEhISExETEhMSEhISEhISExISEhMRExITEhISNhISEhMRExI2EjcSNxE2EgABABISEhISEhITEhISExISEhMSNhISEhISEhITEhMRExITERMRExISEhISExISEhMSEhISEhMRExISEhMRExITEhISEhITERMSNhISEhMSExISEhISEhISEhMSEhITEhMRExI2EhISEhI2EhMSExETEhISAA0F"
+# Fixed frames, as bytes (the layout is the same as a state frame, byte 13 is the checksum).
+# Power: the Turbo frame, which switches the unit on whatever its state. Off: the power toggle
+# frame, sent after the Turbo frame so the unit is certainly on and ends up off.
+_POWER_HEAD = (131, 6, 0x01, 0x02, 0, 0x90, 0x8C, 0x38, 0, 0, 0, 0, 0)
+_POWER_TAIL = (0, 0x04, 0, 0, 8, 0, 0x0C)
+_OFF_HEAD = (131, 6, 0x07, 0x72, 0, 0, 0x92, 0x16, 0, 0, 0, 0, 0)
+_OFF_TAIL = (0, 0x01, 0, 0, 8, 0, 0x09)
 
 
 @dataclass(frozen=True)
@@ -76,20 +79,13 @@ class AcState:
         return replace(self, **kw)
 
 
-def _decode_packet(b64: str) -> list[int]:
-    raw = base64.b64decode(b64)
-    length = raw[2] | raw[3] << 8
-    body = raw[4 : 4 + length]
-    out: list[int] = []
-    i = 0
-    while i < len(body):
-        if body[i] == 0:
-            out.append(body[i + 1] << 8 | body[i + 2])
-            i += 3
-        else:
-            out.append(body[i])
-            i += 1
-    return out
+def _parity(head: list[int] | tuple[int, ...]) -> int:
+    """Byte 13: per bit parity over bytes 0-12 plus a fixed 133."""
+    parity = 0
+    for bit in range(8):
+        ones = sum((v >> bit) & 1 for v in (*head, 133))
+        parity |= (ones & 1) << bit
+    return parity
 
 
 def build_frame(state: AcState) -> bytes:
@@ -117,11 +113,7 @@ def build_frame(state: AcState) -> bytes:
     b15 = 13 if ifeel else _B15[key]
     b20 = _B20.get(b15, 10)
     head = [131, 6, b2, b3, 0, 0, b6, _B7[key], 0, 0, 0, b11, b12]
-    parity = 0
-    for bit in range(8):
-        ones = sum((v >> bit) & 1 for v in head + [133])
-        parity |= (ones & 1) << bit
-    return bytes(head + [parity, 0, b15, 0, 0, 8, 0, b20])
+    return bytes(head + [_parity(head), 0, b15, 0, 0, 8, 0, b20])
 
 
 def frame_to_ticks(frame: bytes) -> list[int]:
@@ -150,9 +142,21 @@ def build_timings(state: AcState) -> list[int]:
     return ticks_to_timings(frame_to_ticks(build_frame(state)))
 
 
+def _fixed_frame(head: tuple[int, ...], tail: tuple[int, ...]) -> bytes:
+    return bytes((*head, _parity(head), *tail))
+
+
+def power_frame() -> bytes:
+    return _fixed_frame(_POWER_HEAD, _POWER_TAIL)
+
+
+def off_frame() -> bytes:
+    return _fixed_frame(_OFF_HEAD, _OFF_TAIL)
+
+
 def power_timings() -> list[int]:
-    return ticks_to_timings(_decode_packet(_POWER_B64))
+    return ticks_to_timings(frame_to_ticks(power_frame()))
 
 
 def off_timings() -> list[int]:
-    return ticks_to_timings(_decode_packet(_OFF_B64))
+    return ticks_to_timings(frame_to_ticks(off_frame()))
