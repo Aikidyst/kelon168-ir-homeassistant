@@ -1,5 +1,7 @@
 # Legacy files (history only)
 
+**KELON168 IR generator for a local Tuya blaster and for the Broadlink RM4 mini.**
+
 These files are kept for history. They are **not part of the integration**, are not maintained, and
 are not used by HACS. The current integration is in
 [`custom_components/ir_climate`](../custom_components/ir_climate). The Kelon168 frame logic there was
