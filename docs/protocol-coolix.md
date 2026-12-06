@@ -89,7 +89,7 @@ A frame that carries a reading also sets two "zone follow" bits: the first byte 
 remote with its sensor active: `BA 45 56 A9 2E D1` is heat, 20 C, medium fan, room 22 C. The sensor
 field matches the IRremoteESP8266 layout and the upstream `infrared-protocols` encoder. Readings are
 clamped to 0-30 because `1F` is reserved. Early versions left the zone follow bits out; the unit may
-have ignored the value because of that. Whether the unit acts on the reading is still being tested.
+have ignored the value because of that. The frame is identical to the remote's own, but the unit's reaction to the reading was not observed.
 
 ## Cross-check against the upstream encoder
 
