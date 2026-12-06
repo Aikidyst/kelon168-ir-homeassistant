@@ -30,13 +30,18 @@
       "i_follow": {
         "name": "I Follow"
       }
+    },
+    "number": {
+      "i_follow_interval": {
+        "name": "I Follow interval"
+      }
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "I Follow settings",
-        "description": "A changed room temperature is sent to the air conditioner at most once per interval.",
+        "description": "Starting value for the I Follow interval. After setup you can change it on the device page without reconfiguring.",
         "data": {
           "ifollow_interval": "Minimum seconds between temperature updates"
         }

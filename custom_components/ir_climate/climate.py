@@ -37,8 +37,6 @@ from .const import (
     CONF_SENSOR,
     DEFAULT_NAME,
     DOMAIN,
-    CONF_IFOLLOW_INTERVAL,
-    DEFAULT_IFOLLOW_INTERVAL,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -80,9 +78,6 @@ class IrClimate(InfraredEmitterConsumerEntity, ClimateEntity, RestoreEntity):
         self._infrared_emitter_entity_id = entry.data[CONF_EMITTER]
         self._sensor_entity_id: str | None = entry.data.get(CONF_SENSOR)
         self._ifollow_timer: CALLBACK_TYPE | None = None
-        self._ifollow_interval: float = float(
-            entry.options.get(CONF_IFOLLOW_INTERVAL, DEFAULT_IFOLLOW_INTERVAL)
-        )
         # sensor value and time of the last frame that carried one
         self._follow_sent: int | None = None
         self._follow_sent_at: float = 0.0
@@ -240,7 +235,7 @@ class IrClimate(InfraredEmitterConsumerEntity, ClimateEntity, RestoreEntity):
             if self._runtime.ifollow_enabled and self._powered:
                 await self._async_send()
 
-        wait = self._ifollow_interval - (time.monotonic() - self._follow_sent_at)
+        wait = self._runtime.ifollow_interval - (time.monotonic() - self._follow_sent_at)
         self._ifollow_timer = async_call_later(self.hass, max(0.0, wait), _resend)
 
     async def _async_ifollow_changed(self) -> None:

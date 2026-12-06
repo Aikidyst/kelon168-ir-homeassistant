@@ -95,11 +95,19 @@ Repeat for each air conditioner. You can change the emitter and the sensor later
 
 ---
 
+## I Follow / I Feel controls
+
+With a room temperature sensor configured, the device page has an **I Follow** switch and an **I Follow
+interval** number (30-1800 seconds, the minimum time between updates sent to the unit). Both change
+instantly, with no reconfiguring. The interval chosen in the integration options is only the starting
+value.
+
 ## Repository layout
 
 ```
 custom_components/ir_climate/   the integration
   models.py                     one entry per protocol family
+  number.py                     I Follow interval number entity
   protocol.py                   Haier AC176 frame builder
   kelon168.py                   Kelon168 frame builder
   coolix.py                     Coolix frame builder
