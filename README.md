@@ -109,7 +109,7 @@ Repeat for each air conditioner. You can change the emitter and the sensor later
 | Emitter | Result |
 |---|---|
 | Broadlink RM4 mini | Works, stable. Used for all hardware tests. |
-| Tuya IR blaster (Smart IR1, through [Tuya Local](https://github.com/make-all/tuya-local)) | Works. Tested with the Tadiran Air One INV (Haier AC176) by switching the entry's emitter. The blaster itself is less stable than the RM4 mini and sometimes drops offline, possibly because of Tuya's single local connection limit. While it is offline the climate entity shows as unavailable. |
+| Tuya IR blaster (through [Tuya Local](https://github.com/make-all/tuya-local)) | Works. Tested with the Tadiran Air One INV (Haier AC176) by switching the entry's emitter. The blaster itself is less stable than the RM4 mini and sometimes drops offline, possibly because of Tuya's single local connection limit. While it is offline the climate entity shows as unavailable. |
 
 ---
 
