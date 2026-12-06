@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from . import kelon168, protocol
+from . import coolix, kelon168, protocol
 
 
 @dataclass(frozen=True)
@@ -73,6 +73,15 @@ def _build_kelon168(prev: UnitState, new: UnitState) -> Frames:
     return [kelon168.build_timings(state)]
 
 
+def _build_coolix(prev: UnitState, new: UnitState) -> Frames:
+    if not new.power:
+        return [coolix.off_timings()] if prev.power else []
+    state = coolix.AcState(
+        mode=new.mode, temp=new.temp, fan=new.fan, sensor_temp=new.follow_temp
+    )
+    return [coolix.build_timings(state)]
+
+
 AIR_ONE_INV = ModelSpec(
     key="air_one_inv",
     name="Haier AC176 family (Tadiran Air One INV)",
@@ -105,5 +114,23 @@ KELON168 = ModelSpec(
     build=_build_kelon168,
 )
 
-MODELS: dict[str, ModelSpec] = {m.key: m for m in (AIR_ONE_INV, KELON168)}
+ELCO_COOLIX = ModelSpec(
+    key="coolix",
+    name="Coolix family (Elco ELCO 15)",
+    manufacturer="Elco",
+    device_model="ELCO 15 / WMD12FXN",
+    modes=coolix.MODES,
+    fans=coolix.FANS,
+    presets=("none",),
+    swing_v=(),
+    swing_h=(),
+    min_temp=coolix.MIN_TEMP,
+    max_temp=coolix.MAX_TEMP,
+    modulation=coolix.MODULATION_HZ,
+    build=_build_coolix,
+)
+
+MODELS: dict[str, ModelSpec] = {
+    m.key: m for m in (AIR_ONE_INV, KELON168, ELCO_COOLIX)
+}
 DEFAULT_MODEL = AIR_ONE_INV.key

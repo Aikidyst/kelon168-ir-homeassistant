@@ -18,19 +18,26 @@ a guarantee: check that your remote matches before relying on it.
 |--------|----------------|-----------|
 | **Haier AC176** | Tadiran Air One INV | Tadiran Air One INV 180 (working: cool, heat, dry, fan, turbo, quiet, swing, I Follow) |
 | **Kelon168** | Kelon, Hisense, Electra, Tadiran, Airwell, Emailair, Tornado | Verified on hardware: Tornado MASTER-17A PLUS (power on and off, mode, temperature, fan) |
+| **Coolix** | Elco, and other Coolix remotes | Frames verified against 13 captures from an Elco ELCO 15 / WMD12FXN remote (remote S08N3); hardware test of the integration pending |
+
+Coolix remotes send 48 bits twice, every byte followed by its inverse, starting `B2 4D`. Fan only is
+mode 4 with temperature code `E`. There is no power on command (any state frame turns the unit on);
+power off and swing are fixed frames, and swing is a toggle so it is not exposed. I Feel puts the
+room temperature in the low 5 bits of the fan byte (from the open source Coolix layout, not yet
+verified on the unit). Details are in `custom_components/ir_climate/coolix.py`.
 
 Kelon168 remotes send 168 bits, with `0x83 0x06` as the first two bytes. See
 [`docs/protocol.md`](docs/protocol.md).
 
-| Feature | Haier AC176 | Kelon168 |
-|---------|:-----------:|:--------:|
-| Cool / Heat / Dry / Fan only | yes | yes |
-| Auto mode | yes | no |
-| Temperature | 16-30 C | 16-30 C |
-| Fan Auto / Low / Medium / High | yes | yes |
-| Turbo / Quiet presets | yes | no |
-| Vertical and horizontal swing | yes | no |
-| I Follow / I Feel (room sensor sent to the unit) | yes | yes |
+| Feature | Haier AC176 | Kelon168 | Coolix |
+|---------|:-----------:|:--------:|:------:|
+| Cool / Heat / Dry / Fan only | yes | yes | yes |
+| Auto mode | yes | no | yes |
+| Temperature | 16-30 C | 16-30 C | 17-30 C |
+| Fan Auto / Low / Medium / High | yes | yes | yes |
+| Turbo / Quiet presets | yes | no | no |
+| Vertical and horizontal swing | yes | no | no |
+| I Follow / I Feel (room sensor sent to the unit) | yes | yes | yes (unverified) |
 
 ---
 
@@ -84,11 +91,12 @@ custom_components/ir_climate/   the integration
   models.py                     one entry per protocol family
   protocol.py                   Haier AC176 frame builder
   kelon168.py                   Kelon168 frame builder
+  coolix.py                     Coolix frame builder
 docs/protocol.md                Kelon168 protocol notes
 tests/                          offline tests (no Home Assistant needed)
 ```
 
-Run the tests with `python3 -I tests/test_kelon168.py` and `python3 -I tests/test_entity_stub.py`.
+Run the tests with `python3 -I tests/test_kelon168.py`, `python3 -I tests/test_coolix.py` and `python3 -I tests/test_entity_stub.py`.
 
 ---
 

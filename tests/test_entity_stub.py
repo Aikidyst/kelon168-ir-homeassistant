@@ -169,8 +169,36 @@ async def kelon():
     assert SENT[-1].get_raw_timings() == kel(mode="heat", temp=25, fan="low")
     print("kelon168 OK")
 
+from ir_climate import coolix as cx  # noqa: E402
+
+def cool(**kw):
+    return cx.build_timings(cx.AcState(**kw))
+
+async def coolix_model():
+    SENT.clear()
+    entry, ent, states = new_entity("coolix")
+    await ent.async_added_to_hass()
+    assert climate.HVACMode.AUTO in ent._attr_hvac_modes
+    assert ent._attr_min_temp == 17.0
+    await ent.async_set_temperature(temperature=17); await ent.async_set_fan_mode("medium")
+    assert SENT == []
+    await ent.async_set_hvac_mode(climate.HVACMode.COOL)
+    assert [c.get_raw_timings() for c in SENT] == [cool(mode="cool", temp=17, fan="medium")]
+    SENT.clear()
+    sw = switch.IFollowSwitch(entry); await sw.async_turn_on()
+    assert [c.get_raw_timings() for c in SENT] == [cool(mode="cool", temp=17, fan="medium", sensor_temp=24)]
+    await sw.async_turn_off(); SENT.clear()
+    await ent.async_turn_off()
+    assert [c.get_raw_timings() for c in SENT] == [cx.off_timings()]
+    SENT.clear(); await ent.async_turn_off(); assert SENT == []
+    await ent.async_set_hvac_mode(climate.HVACMode.HEAT)
+    assert SENT[-1].get_raw_timings() == cool(mode="heat", temp=17, fan="medium")
+    tm = SENT[-1].get_raw_timings(); assert len(tm) == 199 and tm[0] > 0 and tm[-1] > 0
+    print("coolix OK")
+
 async def main():
     await air_one()
     await kelon()
+    await coolix_model()
 
 asyncio.run(main())
