@@ -17,7 +17,9 @@ captures; blaster independent.
 > difference is not yet reconciled.
 >
 > The Haier AC176 family (Tadiran Air One INV) is documented in
-> [`protocol-haier-ac176.md`](protocol-haier-ac176.md).
+> [`protocol-haier-ac176.md`](protocol-haier-ac176.md). Coolix (Elco, Electra A INV 170) is in
+> [`protocol-coolix.md`](protocol-coolix.md) and the untested Electra protocol in
+> [`protocol-electra.md`](protocol-electra.md).
 
 ---
 ## Protocol Overview
