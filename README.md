@@ -27,6 +27,12 @@ power off and swing are fixed frames, and swing is a toggle so it is not exposed
 room temperature in the low 5 bits of the fan byte (from the open source Coolix layout, not yet
 verified on the unit). Details are in `custom_components/ir_climate/coolix.py`.
 
+Electra units are not all one protocol. In this project the Electra A INV 170 / WMD12DCA is Coolix,
+Israeli Electra units are often Kelon168, and the YKR-remote units use the separate Electra protocol
+(untested here). The older RC-3 Electra remotes use yet another protocol that is not supported.
+Coolix is also used by Midea-built units sold under many brand names, so any unit whose remote sends
+`B2 4D` should be tried with the Coolix model.
+
 Not every Electra is Kelon168 or Coolix. To tell which family a unit uses, capture one frame from its
 remote: `83 06` at the start is Kelon168, `B2 4D` is Coolix. Anything else (for example the
 IRremoteESP8266 Electra protocol, remote YKR-*) is not supported yet.
