@@ -1,13 +1,17 @@
 {
   "domain": "ir_climate",
   "name": "IR Climate",
-  "codeowners": [],
+  "codeowners": [
+    "@Aikidyst"
+  ],
   "config_flow": true,
-  "dependencies": ["infrared"],
+  "dependencies": [
+    "infrared"
+  ],
   "documentation": "https://github.com/Aikidyst/ha-infrared-climate",
   "integration_type": "device",
   "iot_class": "assumed_state",
   "issue_tracker": "https://github.com/Aikidyst/ha-infrared-climate/issues",
   "requirements": [],
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

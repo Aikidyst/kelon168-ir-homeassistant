@@ -25,7 +25,7 @@ Coolix remotes send 48 bits twice, every byte followed by its inverse, starting 
 mode 4 with temperature code `E`. There is no power on command (any state frame turns the unit on);
 power off and swing are fixed frames, and swing is a toggle so it is not exposed. I Feel puts the
 room temperature in the low 5 bits of the fan byte (from the open source Coolix layout, not yet
-verified on the unit). Details are in `custom_components/ir_climate/coolix.py`.
+verified on the unit). Details are in [`docs/protocol-coolix.md`](docs/protocol-coolix.md).
 
 Electra units are not all one protocol. In this project the Electra A INV 170 / WMD12DCA is Coolix,
 Israeli Electra units are often Kelon168, and the YKR-remote units use the separate Electra protocol
@@ -106,14 +106,28 @@ value.
 
 ```
 custom_components/ir_climate/   the integration
+  __init__.py                   setup, shared runtime state
+  config_flow.py                setup and options flow
+  climate.py                    the climate entity (assumed state, I Follow resend)
+  switch.py                     I Follow switch
+  number.py                     I Follow interval number
   models.py                     one entry per protocol family
-  number.py                     I Follow interval number entity
+  command.py                    raw timings command sent through the emitter
+  const.py                      constants
   protocol.py                   Haier AC176 frame builder
   kelon168.py                   Kelon168 frame builder
   coolix.py                     Coolix frame builder
   electra.py                    Electra frame builder (untested)
-docs/protocol.md                Kelon168 protocol notes
+  brand/                        icon
+  strings.json, translations/   UI texts
+docs/
+  protocol.md                   Kelon168 protocol notes
+  protocol-haier-ac176.md       Haier AC176 protocol notes
+  protocol-coolix.md            Coolix protocol notes (Elco, Electra A INV 170)
+  protocol-electra.md           Electra protocol notes (untested)
 tests/                          offline tests (no Home Assistant needed)
+.github/workflows/validate.yml  hassfest, HACS check and tests
+hacs.json                       HACS metadata
 ```
 
 Run the tests with `python3 -I tests/test_kelon168.py`, `python3 -I tests/test_coolix.py`, `python3 -I tests/test_electra.py` and `python3 -I tests/test_entity_stub.py`.
@@ -129,10 +143,27 @@ button.
 
 ---
 
-## Related projects
+## Sources and related projects
 
-- [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266): Arduino/ESP IR library with Kelon168 support
+What each protocol is based on:
+
+| Family | Basis |
+|--------|-------|
+| Haier AC176 | Captures from the Tadiran Air One INV 180 remote, see [`docs/protocol-haier-ac176.md`](docs/protocol-haier-ac176.md) |
+| Kelon168 | Captures from the Tornado MASTER-17A PLUS remote, checked against the [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266) `ir_Kelon` driver and the [original Kelon reverse engineering](https://blog.depau.eu/2021/06/12/ir-remote-reveng/) by Davide Depau |
+| Coolix | 13 captures from the Elco ELCO 15 / WMD12FXN remote. The I Feel sensor field comes from the IRremoteESP8266 `ir_Coolix` layout and has not been verified on a unit |
+| Electra protocol | IRremoteESP8266 `ir_Electra` layout only, untested |
+
+Related projects and references:
+
+- [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266): Arduino/ESP IR library with Kelon168, Coolix and Electra support (the supported brands list is [here](https://github.com/crankyoldgit/IRremoteESP8266/blob/master/SupportedProtocols.md))
+- [ESPHome IR climate](https://esphome.io/components/climate/climate_ir.html): climate components for IR units, including Coolix
+- [Home Assistant infrared entity platform](https://developers.home-assistant.io/docs/core/entity/infrared): the emitter and consumer model this integration follows
 - [Davide Depau's blog](https://blog.depau.eu/2021/06/12/ir-remote-reveng/): original Kelon reverse engineering writeup
+- [Control Kelon/Electra/Tadiran AC with Tuya IR blaster](https://community.home-assistant.io/t/control-kelon-electra-tadiran-ac-with-tuya-ir-blaster-fully-reverse-engineered-kelon168-protocol/1012947): the community thread this project grew from
+- [SmartIR](https://github.com/smartHomeHub/SmartIR): the long-standing code-file based alternative for Broadlink and other controllers
+
+---
 
 ## License
 
