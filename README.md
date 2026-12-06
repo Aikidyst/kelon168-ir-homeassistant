@@ -143,10 +143,27 @@ button.
 
 ---
 
-## Related projects
+## Sources and related projects
 
-- [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266): Arduino/ESP IR library with Kelon168 support
+What each protocol is based on:
+
+| Family | Basis |
+|--------|-------|
+| Haier AC176 | Captures from the Tadiran Air One INV 180 remote, see [`docs/protocol-haier-ac176.md`](docs/protocol-haier-ac176.md) |
+| Kelon168 | Captures from the Tornado MASTER-17A PLUS remote, checked against the [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266) `ir_Kelon` driver and the [original Kelon reverse engineering](https://blog.depau.eu/2021/06/12/ir-remote-reveng/) by Davide Depau |
+| Coolix | 13 captures from the Elco ELCO 15 / WMD12FXN remote. The I Feel sensor field comes from the IRremoteESP8266 `ir_Coolix` layout and has not been verified on a unit |
+| Electra protocol | IRremoteESP8266 `ir_Electra` layout only, untested |
+
+Related projects and references:
+
+- [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266): Arduino/ESP IR library with Kelon168, Coolix and Electra support (the supported brands list is [here](https://github.com/crankyoldgit/IRremoteESP8266/blob/master/SupportedProtocols.md))
+- [ESPHome IR climate](https://esphome.io/components/climate/climate_ir.html): climate components for IR units, including Coolix
+- [Home Assistant infrared entity platform](https://developers.home-assistant.io/docs/core/entity/infrared): the emitter and consumer model this integration follows
 - [Davide Depau's blog](https://blog.depau.eu/2021/06/12/ir-remote-reveng/): original Kelon reverse engineering writeup
+- [Control Kelon/Electra/Tadiran AC with Tuya IR blaster](https://community.home-assistant.io/t/control-kelon-electra-tadiran-ac-with-tuya-ir-blaster-fully-reverse-engineered-kelon168-protocol/1012947): the community thread this project grew from
+- [SmartIR](https://github.com/smartHomeHub/SmartIR): the long-standing code-file based alternative for Broadlink and other controllers
+
+---
 
 ## License
 
