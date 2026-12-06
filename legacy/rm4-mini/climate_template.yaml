@@ -1,0 +1,70 @@
+# Backup of the old climate entity, read from /homeassistant/configuration.yaml (line 36 onward) on 2026-12-06
+# Custom component: climate_template. Entity: climate.bedroom_ac_2 (unavailable at the moment).
+# It only wraps the helpers and calls script.bedroom_ac_ir_send (Broadlink, KELON168 generator).
+climate:
+  - platform: climate_template
+    name: "Bedroom AC"
+    unique_id: bedroom_ac_kelon168
+
+    current_temperature_template: "{{ states('sensor.temp_tuya_screen_temperature') | float(20) }}"
+    hvac_mode_template:           "{{ states('input_select.bedroom_ac_hvac_mode') }}"
+    fan_mode_template:            "{{ states('input_select.bedroom_ac_fan_mode') }}"
+    target_temperature_template:  "{{ states('input_number.bedroom_ac_target_temperature') | float(22) }}"
+
+    hvac_modes:
+      - "off"
+      - cool
+      - heat
+      - dry
+      - fan_only
+    fan_modes:
+      - auto
+      - low
+      - medium
+      - high
+
+    min_temp: 16
+    max_temp: 30
+    temp_step: 1
+
+    set_hvac_mode:
+      - service: input_select.select_option
+        data:
+          entity_id: input_select.bedroom_ac_hvac_mode
+          option: "{{ hvac_mode }}"
+      - service: script.bedroom_ac_ir_send
+        data:
+          ac_action:     "{{ 'power_off' if hvac_mode == 'off' else 'power_on' }}"
+          ac_mode:       "{{ hvac_mode if hvac_mode != 'off' else 'cool' }}"
+          ac_temp:       "{{ states('input_number.bedroom_ac_target_temperature') | int(22) }}"
+          ac_fan:        "{{ states('input_select.bedroom_ac_fan_mode') }}"
+          ac_ifeel:      "{{ is_state('input_boolean.bedroom_ac_i_feel', 'on') }}"
+          ac_ifeel_temp: "{{ states('sensor.temp_tuya_screen_temperature') | float(22) | round | int }}"
+
+    set_temperature:
+      - service: input_number.set_value
+        data:
+          entity_id: input_number.bedroom_ac_target_temperature
+          value: "{{ temperature | int }}"
+      - service: script.bedroom_ac_ir_send
+        data:
+          ac_action:     state
+          ac_mode:       "{{ states('input_select.bedroom_ac_hvac_mode') }}"
+          ac_temp:       "{{ temperature | int }}"
+          ac_fan:        "{{ states('input_select.bedroom_ac_fan_mode') }}"
+          ac_ifeel:      "{{ is_state('input_boolean.bedroom_ac_i_feel', 'on') }}"
+          ac_ifeel_temp: "{{ states('sensor.temp_tuya_screen_temperature') | float(22) | round | int }}"
+
+    set_fan_mode:
+      - service: input_select.select_option
+        data:
+          entity_id: input_select.bedroom_ac_fan_mode
+          option: "{{ fan_mode }}"
+      - service: script.bedroom_ac_ir_send
+        data:
+          ac_action:     state
+          ac_mode:       "{{ states('input_select.bedroom_ac_hvac_mode') }}"
+          ac_temp:       "{{ states('input_number.bedroom_ac_target_temperature') | int(22) }}"
+          ac_fan:        "{{ fan_mode }}"
+          ac_ifeel:      "{{ is_state('input_boolean.bedroom_ac_i_feel', 'on') }}"
+          ac_ifeel_temp: "{{ states('sensor.temp_tuya_screen_temperature') | float(22) | round | int }}"

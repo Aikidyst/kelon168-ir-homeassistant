@@ -127,6 +127,7 @@ docs/
   protocol-electra.md           Electra protocol notes (untested)
 tests/                          offline tests (no Home Assistant needed)
 .github/workflows/validate.yml  hassfest, HACS check and tests
+legacy/                         earlier Tuya and Broadlink script versions (history only)
 hacs.json                       HACS metadata
 ```
 
@@ -159,6 +160,7 @@ Related projects and references:
 - [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266): Arduino/ESP IR library with Kelon168, Coolix and Electra support (the supported brands list is [here](https://github.com/crankyoldgit/IRremoteESP8266/blob/master/SupportedProtocols.md))
 - [ESPHome IR climate](https://esphome.io/components/climate/climate_ir.html): climate components for IR units, including Coolix
 - [Home Assistant infrared entity platform](https://developers.home-assistant.io/docs/core/entity/infrared): the emitter and consumer model this integration follows
+- [`legacy/`](legacy/README.md): the earlier Tuya local version and the Broadlink Jinja script this project grew from
 - [Davide Depau's blog](https://blog.depau.eu/2021/06/12/ir-remote-reveng/): original Kelon reverse engineering writeup
 - [Control Kelon/Electra/Tadiran AC with Tuya IR blaster](https://community.home-assistant.io/t/control-kelon-electra-tadiran-ac-with-tuya-ir-blaster-fully-reverse-engineered-kelon168-protocol/1012947): the community thread this project grew from
 - [SmartIR](https://github.com/smartHomeHub/SmartIR): the long-standing code-file based alternative for Broadlink and other controllers

@@ -1,0 +1,134 @@
+# Backup of the four old bedroom AC automations, read from HA on 2026-12-06
+# Three of them (fan/hvac/temperature) drive the TUYA local IR remote with learned commands
+# (remote.tuya_ir_remote_control, device AC-BEDROOM) and are currently OFF.
+# Only "I Feel Resend" is ON; it calls script.bedroom_ac_ir_send (Broadlink RM4 mini, KELON168 generator).
+
+- id: "1780608996973"
+  alias: Bedroom AC - Fan Mode Control
+  description: "Sends IR fan speed command when fan mode helper changes. F1=auto, F2=low, F3=medium, F4=high, F5=turbo."
+  triggers:
+    - platform: state
+      entity_id: input_select.bedroom_ac_fan_mode
+  conditions:
+    - condition: state
+      entity_id: input_select.bedroom_ac_hvac_mode
+      state: [cool, dry, fan_only, heat]
+  actions:
+    - action: remote.send_command
+      target:
+        entity_id: remote.tuya_ir_remote_control
+      data:
+        device: AC-BEDROOM
+        command: "{{ {'auto': 'F1', 'low': 'F2', 'medium': 'F3', 'high': 'F4', 'turbo': 'F5'}[trigger.to_state.state] }}"
+  mode: restart
+
+- id: "1780608984796"
+  alias: Bedroom AC - HVAC Mode Control
+  description: Sends IR commands via Tuya remote when bedroom AC mode helper changes. Handles POWER toggle on turn on/off and mode switching.
+  triggers:
+    - platform: state
+      entity_id: input_select.bedroom_ac_hvac_mode
+      from: "off"
+      to: [cool, dry, fan_only, heat]
+      id: turn_on
+    - platform: state
+      entity_id: input_select.bedroom_ac_hvac_mode
+      from: [cool, dry, fan_only, heat]
+      to: "off"
+      id: turn_off
+    - platform: state
+      entity_id: input_select.bedroom_ac_hvac_mode
+      from: [cool, dry, fan_only, heat]
+      to: [cool, dry, fan_only, heat]
+      id: mode_change
+  actions:
+    - choose:
+        - conditions:
+            - condition: trigger
+              id: turn_on
+          sequence:
+            - action: remote.send_command
+              target:
+                entity_id: remote.tuya_ir_remote_control
+              data:
+                device: AC-BEDROOM
+                command: POWER
+            - delay: "00:00:01"
+            - action: remote.send_command
+              target:
+                entity_id: remote.tuya_ir_remote_control
+              data:
+                device: AC-BEDROOM
+                command: "{{ {'cool': 'MODE_AC', 'dry': 'MODE_DRY', 'fan_only': 'MODE_FAN', 'heat': 'MODE_HEAT'}[trigger.to_state.state] }}"
+        - conditions:
+            - condition: trigger
+              id: turn_off
+          sequence:
+            - action: remote.send_command
+              target:
+                entity_id: remote.tuya_ir_remote_control
+              data:
+                device: AC-BEDROOM
+                command: POWER
+        - conditions:
+            - condition: trigger
+              id: mode_change
+          sequence:
+            - action: remote.send_command
+              target:
+                entity_id: remote.tuya_ir_remote_control
+              data:
+                device: AC-BEDROOM
+                command: "{{ {'cool': 'MODE_AC', 'dry': 'MODE_DRY', 'fan_only': 'MODE_FAN', 'heat': 'MODE_HEAT'}[trigger.to_state.state] }}"
+  mode: queued
+  max: 5
+
+- id: "1780608990993"
+  alias: Bedroom AC - Temperature Control
+  description: Sends IR temperature command when target temp helper changes. Only fires when AC is on and in a temperature-controlled mode.
+  triggers:
+    - platform: state
+      entity_id: input_number.bedroom_ac_target_temperature
+  conditions:
+    - condition: state
+      entity_id: input_select.bedroom_ac_hvac_mode
+      state: [cool, dry, heat]
+  actions:
+    - action: remote.send_command
+      target:
+        entity_id: remote.tuya_ir_remote_control
+      data:
+        device: AC-BEDROOM
+        command: "{{ 'T' ~ (states('input_number.bedroom_ac_target_temperature') | int) }}"
+  mode: restart
+
+- id: "1780685912498"
+  alias: Bedroom AC - I Feel Resend
+  description: Resend state with I Feel overlay when boolean toggled or sensor changes while I Feel is on and AC is running. Sensor trigger has 5min delay to avoid flooding.
+  triggers:
+    - entity_id: input_boolean.bedroom_ac_i_feel
+      id: ifeel_toggle
+      trigger: state
+    - entity_id: [sensor.temp_tuya_screen_temperature]
+      for: { hours: 0, minutes: 3, seconds: 0 }
+      id: temp_change
+      trigger: state
+  conditions:
+    - condition: not
+      conditions:
+        - condition: state
+          entity_id: input_select.bedroom_ac_hvac_mode
+          state: "off"
+    - condition: state
+      entity_id: input_boolean.bedroom_ac_i_feel
+      state: "on"
+  actions:
+    - action: script.bedroom_ac_ir_send
+      data:
+        ac_action: state
+        ac_fan: "{{ states('input_select.bedroom_ac_fan_mode') }}"
+        ac_ifeel: "{{ is_state('input_boolean.bedroom_ac_i_feel', 'on') }}"
+        ac_ifeel_temp: "{{ states('sensor.temp_tuya_screen_temperature') | float(22) | round | int }}"
+        ac_mode: "{{ states('input_select.bedroom_ac_hvac_mode') }}"
+        ac_temp: "{{ states('input_number.bedroom_ac_target_temperature') | int(22) }}"
+  mode: single
