@@ -17,7 +17,7 @@ a guarantee: check that your remote matches before relying on it.
 | Family | Typical brands | Tested on |
 |--------|----------------|-----------|
 | **Haier AC176** | Tadiran Air One INV | Tadiran Air One INV 180 (working: cool, heat, dry, fan, turbo, quiet, swing, I Follow) |
-| **Kelon168** | Kelon, Hisense, Electra, Tadiran, Airwell, Emailair, Tornado | Frames verified against a previous implementation that ran a Tornado MASTER-17A PLUS; the native entity on that unit is still being confirmed |
+| **Kelon168** | Kelon, Hisense, Electra, Tadiran, Airwell, Emailair, Tornado | Verified on hardware: Tornado MASTER-17A PLUS (power on and off, mode, temperature, fan) |
 
 Kelon168 remotes send 168 bits, with `0x83 0x06` as the first two bytes. See
 [`docs/protocol.md`](docs/protocol.md).
