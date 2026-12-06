@@ -192,6 +192,8 @@ Related projects and references:
 
 - [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266): Arduino/ESP IR library with Kelon168, Coolix and Electra support (the supported brands list is [here](https://github.com/crankyoldgit/IRremoteESP8266/blob/master/SupportedProtocols.md))
 - [darkimage404/hisense-kelon168-homeassistant](https://github.com/darkimage404/hisense-kelon168-homeassistant): an independent, experimental Kelon168 integration for Hisense units on the same infrared platform (LGPL-2.1); it credits this project for the Turbo power workaround
+- [nikosavola/electrolux-ac-infrared](https://github.com/nikosavola/electrolux-ac-infrared): Electrolux units on the same 13-byte layout as our Electra model, reported working on hardware
+- [home-assistant-libs/infrared-protocols](https://github.com/home-assistant-libs/infrared-protocols): the encoder library behind Home Assistant's infrared integrations; its Coolix encoder matches ours (checked, see [`docs/protocol-coolix.md`](docs/protocol-coolix.md))
 - [ESPHome IR climate](https://esphome.io/components/climate/climate_ir.html): climate components for IR units, including Coolix
 - [Home Assistant infrared entity platform](https://developers.home-assistant.io/docs/core/entity/infrared): the emitter and consumer model this integration follows
 - [`legacy/`](legacy/README.md): the earlier Tuya local version and the Broadlink Jinja script this project grew from
