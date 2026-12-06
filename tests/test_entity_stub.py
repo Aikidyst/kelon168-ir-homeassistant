@@ -36,7 +36,7 @@ specials = {
         ClimateEntity=EntityBase, ClimateEntityFeature=ClimateEntityFeature, HVACMode=HVACMode),
     "homeassistant.components.infrared": dict(InfraredEmitterConsumerEntity=EmitterConsumer, DOMAIN="infrared", async_get_emitters=lambda h: []),
     "homeassistant.const": dict(ATTR_TEMPERATURE="temperature", STATE_UNAVAILABLE="unavailable", STATE_UNKNOWN="unknown", STATE_ON="on",
-                                UnitOfTemperature=UnitOfTemperature, UnitOfTime=SimpleNamespace(SECONDS="s"), Platform=SimpleNamespace(CLIMATE="climate", SWITCH="switch", NUMBER="number")),
+                                UnitOfTemperature=UnitOfTemperature, UnitOfTime=SimpleNamespace(SECONDS="s"), EntityCategory=SimpleNamespace(CONFIG="config"), Platform=SimpleNamespace(CLIMATE="climate", SWITCH="switch", NUMBER="number")),
     "homeassistant.core": dict(CALLBACK_TYPE=object, Event=object, EventStateChangedData=object, HomeAssistant=object, callback=lambda f: f),
     "homeassistant.helpers.device_registry": dict(DeviceInfo=lambda **k: k),
     "homeassistant.helpers.entity_platform": dict(AddConfigEntryEntitiesCallback=object),
