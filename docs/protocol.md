@@ -6,11 +6,18 @@ captures; blaster independent.
 
 > **Reference code.** The implementation in
 > [`custom_components/ir_climate/kelon168.py`](../custom_components/ir_climate/kelon168.py)
-> is the reference where this document and the code differ. The code was checked bit for bit
-> against a second, independent implementation of the same unit. In particular the
-> integration sends a recorded power frame (then the state frame to switch on, or the off
-> frame to switch off) instead of the Turbo trick described below, and it works in Broadlink
-> ticks (8192 / 269 us, about 30.45 us) as well as microseconds.
+> is the reference where this document and the code differ. It was checked bit for bit against
+> a second, independent implementation of the same unit, and it works in Broadlink ticks
+> (8192 / 269 us, about 30.45 us) as well as microseconds.
+>
+> **Power.** The integration uses the sequence described below. Its "power frame" is the Turbo
+> frame (byte 5 = 0x90, byte 6 = 0x8C): switching on sends it and then the state frame, and
+> switching off sends it and then the off frame. The off frame has byte 2 = 0x07 and byte 15 = 0x01
+> like the toggle frame described here, but byte 6 = 0x92 where this document says 0x95. That
+> difference is not yet reconciled.
+>
+> The Haier AC176 family (Tadiran Air One INV) is documented in
+> [`protocol-haier-ac176.md`](protocol-haier-ac176.md).
 
 ---
 ## Protocol Overview
