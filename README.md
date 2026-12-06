@@ -63,11 +63,33 @@ Kelon168 remotes send 168 bits, with `0x83 0x06` as the first two bytes. See
 
 ## Install
 
-**HACS:** add this repository as a custom repository (type *Integration*), install **IR Climate**,
-restart Home Assistant.
+### From Home Assistant (Marketplace)
 
-**Manual:** copy `custom_components/ir_climate` into your Home Assistant `custom_components`
-folder and restart.
+Open the repository in your Home Assistant with this button, install **IR Climate** and restart if
+prompted. Then add the integration with the second button. Both use My Home Assistant.
+
+[![Open the IR Climate repository in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Aikidyst&repository=ha-infrared-climate&category=integration)
+
+[![Add IR Climate to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ir_climate)
+
+Without the buttons, open **Settings > Marketplace > Add from link**, connect GitHub if prompted and
+paste the repository URL:
+
+```text
+https://github.com/Aikidyst/ha-infrared-climate
+```
+
+Open **IR Climate**, install it and restart Home Assistant if prompted.
+
+### HACS
+
+Add `https://github.com/Aikidyst/ha-infrared-climate` as a custom repository (type *Integration*),
+install **IR Climate** and restart Home Assistant.
+
+### Manual
+
+Copy `custom_components/ir_climate` into your Home Assistant `custom_components` folder and
+restart.
 
 ## Set up
 
