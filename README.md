@@ -56,7 +56,8 @@ Kelon168 remotes send 168 bits, with `0x83 0x06` as the first two bytes. See
 ## Requirements
 
 - Home Assistant **2026.12** or newer (native infrared platform).
-- An infrared emitter entity (domain `infrared`), for example a Broadlink RM4 mini.
+- An infrared emitter entity (domain `infrared`), for example a Broadlink RM4 mini or a Tuya IR blaster
+  set up with [Tuya Local](https://github.com/make-all/tuya-local).
 - Optional: a temperature sensor, to use I Follow / I Feel.
 
 ---
@@ -101,7 +102,14 @@ Settings > Devices & services > Add integration > **IR Climate**, then choose:
 4. optionally, a temperature sensor.
 
 Repeat for each air conditioner. You can change the emitter and the sensor later with
-**Reconfigure**.
+**Reconfigure**; the entry reloads by itself, no restart needed.
+
+### Tested emitters
+
+| Emitter | Result |
+|---|---|
+| Broadlink RM4 mini | Works, stable. Used for all hardware tests. |
+| Tuya IR blaster (Smart IR1, through [Tuya Local](https://github.com/make-all/tuya-local)) | Works. Tested with the Tadiran Air One INV (Haier AC176) by switching the entry's emitter. The blaster itself is less stable than the RM4 mini and sometimes drops offline, possibly because of Tuya's single local connection limit. While it is offline the climate entity shows as unavailable. |
 
 ---
 
