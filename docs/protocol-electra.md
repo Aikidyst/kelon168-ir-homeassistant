@@ -41,6 +41,15 @@ Bit fields from the least significant bit up:
 | 11 | light toggle, `0x08` default |
 | 12 | sum of bytes 0 to 11, modulo 256 |
 
+## Independent confirmation
+
+[nikosavola/electrolux-ac-infrared](https://github.com/nikosavola/electrolux-ac-infrared) uses the same
+13-byte layout for Electrolux portable and window units, and reports it working on real hardware
+(EXP26U339HW, EXP26U558CW, EXP28U340CW, EXP34U338HW). Its header `0xC3`, temperature offset, fan, mode,
+swing and power fields agree with this document, and its power bit is absolute, as guessed below. Its
+timings are nominally 9000/4500 header, mark 563, one 1690, zero 538. It does not use I Feel. This
+confirms the layout, not this integration: the Electra model here is still untested.
+
 ## Guesses in the integration
 
 - Power is sent as an absolute bit; it may be a toggle on real units.

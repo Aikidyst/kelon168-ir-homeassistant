@@ -88,6 +88,16 @@ This comes from the open source IRremoteESP8266 Coolix layout, not from a captur
 to use that source. The library also describes two "zone follow" bits, which this integration does not
 use. Readings are clamped to 0-30 because `1F` is reserved.
 
+## Cross-check against the upstream encoder
+
+Home Assistant's `infrared-protocols` library has its own Coolix encoder (`commands/coolix.py`). It was compared
+with `build_frame` in 2026-12 for all 560 combinations of mode, fan speed, temperature (17-30) and
+I Feel sensor (none or a reading). The 24-bit state words were identical, including fan only
+(mode nibble 4 with temperature code `E`) and the off word `B27BE0`. The sensor position in the fan byte
+(`1F` means none) agrees with upstream, which gives the I Feel field an independent source, but it is
+still not verified on a unit. Upstream uses nominal timings (header 4480, mark 560, one 1680, gap 5600);
+this integration keeps the timings captured from the Elco remote, about 5 percent shorter.
+
 ## What the integration does not do
 
 - **Swing:** it is a toggle, so the unit's position cannot be known and it is not exposed.
@@ -97,3 +107,4 @@ use. Readings are clamped to 0-30 because `1F` is reserved.
 
 - Captures from the Elco remote, 2026-12.
 - [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266) `ir_Coolix.h`, for the sensor field.
+- [infrared-protocols](https://github.com/home-assistant-libs/infrared-protocols) `coolix.py`, used as a cross-check only.
