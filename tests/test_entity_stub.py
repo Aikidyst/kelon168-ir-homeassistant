@@ -36,7 +36,7 @@ specials = {
         ClimateEntity=EntityBase, ClimateEntityFeature=ClimateEntityFeature, HVACMode=HVACMode),
     "homeassistant.components.infrared": dict(InfraredEmitterConsumerEntity=EmitterConsumer, DOMAIN="infrared", async_get_emitters=lambda h: []),
     "homeassistant.const": dict(ATTR_TEMPERATURE="temperature", STATE_UNAVAILABLE="unavailable", STATE_UNKNOWN="unknown", STATE_ON="on",
-                                UnitOfTemperature=UnitOfTemperature, Platform=SimpleNamespace(CLIMATE="climate", SWITCH="switch")),
+                                UnitOfTemperature=UnitOfTemperature, UnitOfTime=SimpleNamespace(SECONDS="s"), EntityCategory=SimpleNamespace(CONFIG="config"), Platform=SimpleNamespace(CLIMATE="climate", SWITCH="switch", NUMBER="number")),
     "homeassistant.core": dict(CALLBACK_TYPE=object, Event=object, EventStateChangedData=object, HomeAssistant=object, callback=lambda f: f),
     "homeassistant.helpers.device_registry": dict(DeviceInfo=lambda **k: k),
     "homeassistant.helpers.entity_platform": dict(AddConfigEntryEntitiesCallback=object),
@@ -44,6 +44,7 @@ specials = {
                                         async_track_state_change_event=lambda h, ids, cb: (lambda: None)),
     "homeassistant.helpers.restore_state": dict(RestoreEntity=RestoreStub),
     "homeassistant.components.switch": dict(SwitchEntity=SwitchStub),
+    "homeassistant.components.number": dict(NumberEntity=SwitchStub, NumberMode=SimpleNamespace(BOX="box")),
     "homeassistant.config_entries": dict(ConfigEntry=type("ConfigEntry", (), {"__class_getitem__": classmethod(lambda c, i: c)}), ConfigFlow=object, ConfigFlowResult=dict),
 }
 TIMERS = []
@@ -74,7 +75,7 @@ def new_entity(model="air_one_inv", sensor="sensor.room", options=None):
     data = {"infrared_emitter_entity_id": "infrared.rm4m", "model": model, "name": "AC"}
     if sensor: data["temperature_sensor_entity_id"] = sensor
     entry = SimpleNamespace(entry_id="abc", data=data, options=options or {},
-                            runtime_data=pkg.IrClimateRuntimeData(spec=MODELS[model]))
+                            runtime_data=pkg.IrClimateRuntimeData(spec=MODELS[model], ifollow_interval=float((options or {}).get('ifollow_interval', 180))))
     ent = climate.IrClimate(entry)
     states = {"sensor.room": SimpleNamespace(state="23.6")}
     ent.hass = SimpleNamespace(states=SimpleNamespace(get=lambda e: states.get(e)))
@@ -133,6 +134,16 @@ async def air_one():
     states2["sensor.room"] = SimpleNamespace(state="26.0")
     t0 = len(TIMERS); ent2._async_sensor_changed(None)
     assert len(TIMERS) == t0 + 1 and 50 < TIMERS[-1][0] <= 60, TIMERS[-1][0]
+    # the number entity changes the interval live, no reconfigure
+    import ir_climate.number as number
+    num = number.IFollowInterval(entry2)
+    assert num.native_value == 60.0
+    await num.async_set_native_value(120)
+    states2["sensor.room"] = SimpleNamespace(state="27.0")
+    ent2._ifollow_timer = None
+    await ent2._async_send()
+    t0 = len(TIMERS); states2["sensor.room"] = SimpleNamespace(state="28.0"); ent2._async_sensor_changed(None)
+    assert len(TIMERS) == t0 + 1 and 110 < TIMERS[-1][0] <= 120, TIMERS[-1][0]
     print("air one OK, frames:", len(SENT))
 
 def kel(**kw):
