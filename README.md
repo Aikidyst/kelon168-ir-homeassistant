@@ -1,208 +1,110 @@
-# KELON168 IR → Home Assistant
+# IR Climate for Home Assistant
 
-Control your **Kelon / Electra / Tadiran** air conditioner from Home Assistant using a cheap Tuya IR blaster — no cloud, fully local.
+Control infrared air conditioners from Home Assistant as a normal **climate** entity, through any
+emitter that supports Home Assistant's native **infrared** platform. No cloud, no helpers, no
+scripts, and no dependence on a particular blaster brand: the integration builds each IR frame
+itself and hands it to whichever emitter you pick.
 
-This project contains a fully reverse-engineered implementation of the **KELON168** IR protocol, a Home Assistant climate entity, and a script that dynamically generates IR codes without pre-recording hundreds of remote captures.
-
----
-
-## Does this work for my AC?
-
-If your AC remote looks like one of these, this likely works for you:
-
-| Brand | Country | Remote model |
-|-------|---------|-------------|
-| Electra | Israel | Various |
-| Tadiran | Israel | Various |
-| Kelon | Global | DG11R2-01, RCH-R0Y3 |
-| Airwell | Europe | RC-3, RC-4, RC-7 |
-| Emailair | Australia | Various |
-
-The KELON168 protocol is used across many OEM AC brands. If your remote sends 168-bit IR signals with `0x83 0x06` as the first two bytes, this is your protocol.
+Each air conditioner is its own config entry, so several units can share one emitter.
 
 ---
 
-## Features
+## Supported units
 
-- ✅ Cool / Heat / Dry / Fan Only modes
-- ✅ Temperature control (16–30°C)
-- ✅ Fan speed (Auto / Low / Medium / High)
-- ✅ **I Feel** mode (sends room temperature sensor reading to AC)
-- ✅ Reliable **power-on** using Turbo frame trick (see below)
-- ✅ Fully local — no cloud, no API keys
-- ✅ Works with Tuya IR blasters via LocalTuya RC integration
-- ✅ Easy migration to ESPHome IR blaster (one-line change)
-- ✅ Dynamic code generation — no pre-recorded lookup tables
+Support is by IR protocol family. The brand names below are the ones reported for each family, not
+a guarantee: check that your remote matches before relying on it.
 
----
+| Family | Typical brands | Tested on |
+|--------|----------------|-----------|
+| **Haier AC176** | Tadiran Air One INV | Tadiran Air One INV 180 (working: cool, heat, dry, fan, turbo, quiet, swing, I Follow) |
+| **Kelon168** | Kelon, Hisense, Electra, Tadiran, Airwell, Emailair, Tornado | Frames verified against a previous implementation that ran a Tornado MASTER-17A PLUS; the native entity on that unit is still being confirmed |
 
-## Hardware Requirements
+Kelon168 remotes send 168 bits, with `0x83 0x06` as the first two bytes. See
+[`docs/protocol.md`](docs/protocol.md).
 
-| Component | Notes |
-|-----------|-------|
-| Tuya IR blaster | Any Tuya-compatible IR blaster |
-| LocalTuya RC integration | [ClusterM fork](https://github.com/ClusterM/tuya-local) with `remote.send_command` raw support |
-| Home Assistant | Tested on 2026.6.0 |
-| climate_template | HACS: [litinoveweedle/hass-template-climate](https://github.com/litinoveweedle/hass-template-climate) |
-
-> **Why raw codes?**  
-> LocalTuya RC stores learned codes as 42-bit NEC extended — only 25% of the KELON168 signal. The AC ignores truncated frames. Raw `8308,4527,554,...` format sends the complete 343-pulse signal and is the only working approach.
+| Feature | Haier AC176 | Kelon168 |
+|---------|:-----------:|:--------:|
+| Cool / Heat / Dry / Fan only | yes | yes |
+| Auto mode | yes | no |
+| Temperature | 16-30 C | 16-30 C |
+| Fan Auto / Low / Medium / High | yes | yes |
+| Turbo / Quiet presets | yes | no |
+| Vertical and horizontal swing | yes | no |
+| I Follow / I Feel (room sensor sent to the unit) | yes | yes |
 
 ---
 
-## Key Discovery: Power On/Off
+## Requirements
 
-The KELON168 protocol has **no absolute power-on command** — the power button is a toggle. This is a known limitation documented by the original protocol author.
+- Home Assistant **2026.12** or newer (native infrared platform).
+- An infrared emitter entity (domain `infrared`), for example a Broadlink RM4 mini.
+- Optional: a temperature sensor, to use I Follow / I Feel.
 
-**The workaround:** The **TURBO frame** unconditionally turns the AC on regardless of current state. Using turbo as a guaranteed power-on, followed immediately by a normal state frame to set the desired mode/temp/fan, gives reliable power-on from HA.
+---
+
+## Install
+
+**HACS:** add this repository as a custom repository (type *Integration*), install **IR Climate**,
+restart Home Assistant.
+
+**Manual:** copy `custom_components/ir_climate` into your Home Assistant `custom_components`
+folder and restart.
+
+## Set up
+
+Settings > Devices & services > Add integration > **IR Climate**, then choose:
+
+1. a name,
+2. the model family,
+3. the infrared emitter,
+4. optionally, a temperature sensor.
+
+Repeat for each air conditioner. You can change the emitter and the sensor later with
+**Reconfigure**.
+
+---
+
+## How it behaves
+
+- **Assumed state.** Infrared is one way, so the entity shows what it last sent. If someone uses the
+  physical remote, the entity can drift.
+- **Changes while off** are remembered and go out with the next power-on.
+- **I Follow / I Feel.** With a sensor configured, a switch puts the room temperature into every
+  frame. When the sensor changes and stays steady, the frame is sent again after 180 seconds.
+  If the sensor is unavailable, no value is sent.
+- **Kelon168 power.** These units have no power bit in the state frame. Switching on sends the power
+  frame and then the state frame; switching off sends the power frame and then the off frame.
+
+---
+
+## Repository layout
 
 ```
-Power ON  = TURBO frame → state frame   ← guaranteed, never toggles off
-Power OFF = TURBO frame → power toggle frame  ← guaranteed off
+custom_components/ir_climate/   the integration
+  models.py                     one entry per protocol family
+  protocol.py                   Haier AC176 frame builder
+  kelon168.py                   Kelon168 frame builder
+docs/protocol.md                Kelon168 protocol notes
+tests/                          offline tests (no Home Assistant needed)
 ```
 
----
-
-## Repository Structure
-
-```
-kelon168-ir-homeassistant/
-├── README.md                          ← this file
-├── kelon168.py                        ← IR code generator (Python)
-├── climate_template_kelon168.yaml     ← HA climate entity config
-└── KELON168_README.md                 ← full protocol specification
-```
+Run the tests with `python3 -I tests/test_kelon168.py` and `python3 -I tests/test_entity_stub.py`.
 
 ---
 
-## Quick Start
+## Adding a family
 
-### 1. Install prerequisites
-
-Install via HACS:
-- [LocalTuya RC (ClusterM fork)](https://github.com/ClusterM/tuya-local)
-- [climate_template (litinoveweedle fork)](https://github.com/litinoveweedle/hass-template-climate)
-
-### 2. Create helpers
-
-In Home Assistant → Settings → Helpers, create:
-
-| Helper | Type | Options |
-|--------|------|---------|
-| `input_select.bedroom_ac_hvac_mode` | Dropdown | off, cool, heat, dry, fan_only |
-| `input_number.bedroom_ac_target_temperature` | Number | min=16, max=30, step=1 |
-| `input_select.bedroom_ac_fan_mode` | Dropdown | auto, low, medium, high |
-| `input_boolean.bedroom_ac_i_feel` | Toggle | — |
-
-### 3. Add climate entity
-
-Copy the contents of `climate_template_kelon168.yaml` into your `configuration.yaml`, updating these entity IDs to match your setup:
-
-```yaml
-# Update these to match your entities:
-sensor.temp_tuya_screen_temperature    # your room temperature sensor
-remote.tuya_ir_remote_control          # your Tuya IR blaster entity
-```
-
-### 4. Create the script
-
-In HA → Settings → Scripts → Add Script → Edit in YAML, paste the script from the [script section](#script) below, or create it via the HA API.
-
-### 5. Create the I Feel automation
-
-In HA → Settings → Automations, create `automation.bedroom_ac_i_feel_resend`:
-
-```yaml
-alias: "Bedroom AC - I Feel Resend"
-trigger:
-  - platform: state
-    entity_id: input_boolean.bedroom_ac_i_feel
-condition:
-  - condition: not
-    conditions:
-      - condition: state
-        entity_id: input_select.bedroom_ac_hvac_mode
-        state: "off"
-action:
-  - service: script.bedroom_ac_ir_send
-    data:
-      ac_action: state
-      ac_mode:   "{{ states('input_select.bedroom_ac_hvac_mode') }}"
-      ac_temp:   "{{ states('input_number.bedroom_ac_target_temperature') | int(22) }}"
-      ac_fan:    "{{ states('input_select.bedroom_ac_fan_mode') }}"
-      ac_ifeel:  "{{ is_state('input_boolean.bedroom_ac_i_feel', 'on') }}"
-      ac_ifeel_temp: "{{ states('sensor.temp_tuya_screen_temperature') | float(22) | round | int }}"
-```
-
-### 6. Restart HA
-
-Restart Home Assistant to load the climate entity.
+A new protocol is one frame builder plus one `ModelSpec` in `models.py`. The config flow, climate
+entity and I Follow code stay the same. Open an issue with raw captures and the remote model if you
+have a unit that is not listed. Most useful: heat and dry at several fan speeds, and the power
+button.
 
 ---
 
-## Migrating to ESPHome IR Blaster
+## Related projects
 
-Only two changes needed:
-
-1. Update `entity_id` in the script from `remote.tuya_ir_remote_control` to your ESPHome remote entity
-2. Change the raw string format in `_power_raw` and `_state_raw` variables:
-
-```jinja2
-{# From (Tuya): #}
-{% set ns = namespace(p='raw:8308,4527') %}
-{{ ns.p ~ ',554' }}
-
-{# To (ESPHome): #}
-{% set ns = namespace(p='[8308,4527') %}
-{{ ns.p ~ ',554]' }}
-```
-
----
-
-## Protocol Summary
-
-KELON168 is a 168-bit, 3-frame IR protocol (21 bytes, 343 pulses, LSB-first).
-
-| Parameter | Value |
-|-----------|-------|
-| HDR_MARK | 8308 µs |
-| HDR_SPACE | 4527 µs |
-| BIT_MARK | 554 µs |
-| ONE_SPACE | 1712 µs |
-| ZER_SPACE | 554 µs |
-| Frames | 3 (separated by 8308 µs gaps) |
-| Total pulses | 343 |
-
-See [KELON168_README.md](KELON168_README.md) for the full protocol specification including all byte definitions, checksums, and special modes.
-
----
-
-## Tested On
-
-- Kelon OEM bedroom AC, Electra/Tadiran branding, Israel
-- Tuya IR blaster with LocalTuya RC (ClusterM fork)
-- Home Assistant 2026.6.0
-
----
-
-## Contributing
-
-If you have a different Kelon/Electra/Tadiran unit and can capture IR codes, please open an issue with your raw captures. Especially useful:
-- Heat mode at various fan speeds
-- Dry mode
-- Different temperature ranges
-- Sleep mode
-
----
-
-## Related Projects
-
-- [IRremoteESP8266 KELON168](https://github.com/crankyoldgit/IRremoteESP8266) — Arduino/ESP IR library with basic KELON168 support
-- [IRelectra](https://github.com/barakwei/IRelectra) — Electra AC IR for Arduino (different protocol variant)
-- [tuya-ir-electra-home-assistant](https://github.com/rluvaton/tuya-ir-electra-home-assistant) — alternative Electra+Tuya HA integration
-- [Davide Depau's blog](https://blog.depau.eu/2021/06/12/ir-remote-reveng/) — original KELON reverse engineering writeup
-
----
+- [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266): Arduino/ESP IR library with Kelon168 support
+- [Davide Depau's blog](https://blog.depau.eu/2021/06/12/ir-remote-reveng/): original Kelon reverse engineering writeup
 
 ## License
 

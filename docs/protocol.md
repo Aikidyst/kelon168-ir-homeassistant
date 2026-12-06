@@ -1,33 +1,18 @@
-# KELON168 IR Protocol — Bedroom AC
+# KELON168 IR protocol
 
-Fully reverse-engineered IR protocol for a **Kelon/OEM AC** (sold as Electra/Tadiran
-in Israel) controlled via a **Tuya IR blaster** in Home Assistant.
+Reverse-engineered notes for the KELON168 family of air conditioners (Kelon, Hisense,
+Electra, Tadiran, Airwell, Emailair, Tornado and other OEM rebrands). Written from remote
+captures; blaster independent.
 
----
-
-## Hardware Context
-
-| Component | Details |
-|-----------|---------|
-| AC unit | Kelon OEM (bedroom) — Electra/Tadiran branding |
-| IR blaster | Tuya IR remote, LocalTuya RC integration (ClusterM fork) |
-| HA entity | `remote.tuya_ir_remote_control` |
-| HA version | 2026.6.0 |
-| Temp sensor | `sensor.temp_tuya_screen_temperature` (bedroom, Tuya screen sensor) |
-| Climate entity | `climate.bedroom_ac` (climate_template HACS integration) |
-
-### Why raw codes are required
-
-LocalTuya RC's `remote.send_command` stores learned codes internally as
-`nec42-ext:addr=0x...,cmd=0x...` (42-bit NEC extended protocol). When transmitting,
-it only sends those 42 bits — which is **25% of the KELON168 signal**. The AC ignores
-truncated frames and does not respond.
-
-The `raw:8308,4527,...` format (343 pulse values in microseconds) bypasses the NEC
-decoder and sends the full signal. **Raw format is the only working approach.**
+> **Reference code.** The implementation in
+> [`custom_components/ir_climate/kelon168.py`](../custom_components/ir_climate/kelon168.py)
+> is the reference where this document and the code differ. The code was checked bit for bit
+> against a second, independent implementation of the same unit. In particular the
+> integration sends a recorded power frame (then the state frame to switch on, or the off
+> frame to switch off) instead of the Turbo trick described below, and it works in Broadlink
+> ticks (8192 / 269 us, about 30.45 us) as well as microseconds.
 
 ---
-
 ## Protocol Overview
 
 **KELON168** — 168-bit, 3-frame IR protocol
@@ -245,66 +230,6 @@ byte20  = 0x05
 byte13  recalculated including byte11/byte12
 ```
 
-**In HA:** toggle `input_boolean.bedroom_ac_i_feel`. The I Feel resend automation
-fires on toggle and resends the current state with I Feel overlay applied.
-
----
-
-## Home Assistant Integration
-
-### Required Helpers
-
-| Entity | Type | Purpose |
-|--------|------|---------|
-| `input_select.bedroom_ac_hvac_mode` | input_select | Current mode: off/cool/heat/dry/fan_only |
-| `input_number.bedroom_ac_target_temperature` | input_number | Set temp: 16–30°C, step 1 |
-| `input_select.bedroom_ac_fan_mode` | input_select | Fan: auto/low/medium/high |
-| `input_boolean.bedroom_ac_i_feel` | input_boolean | I Feel toggle |
-
-### Climate Entity
-
-Platform: `climate_template` (HACS: **litinoveweedle/hass-template-climate**)
-Entity ID: `climate.bedroom_ac`
-Defined in: `configuration.yaml` → `climate:` block
-
-### Script
-
-`script.bedroom_ac_ir_send` — stored in HA UI scripts storage (`.storage/scripts.yaml`).
-Created via HA API, not in `configuration.yaml`.
-
-Fields:
-- `ac_action`: `power_off` | `power_on` | `state`
-- `ac_mode`: `cool` | `heat` | `dry` | `fan_only`
-- `ac_temp`: integer 16–30
-- `ac_fan`: `auto` | `low` | `medium` | `high`
-- `ac_ifeel`: boolean
-- `ac_ifeel_temp`: integer °C
-
-### Action Logic
-
-| User action | ac_action sent | IR frames |
-|-------------|---------------|-----------|
-| Select `off` from card | `power_off` | TURBO frame + power toggle frame |
-| Select mode from `off` | `power_on` | TURBO frame + state frame |
-| Change temperature | `state` | State frame only |
-| Change fan | `state` | State frame only |
-| Toggle I Feel | (automation) | State frame with I Feel overlay |
-
-### Automation
-
-`automation.bedroom_ac_i_feel_resend` — fires when `input_boolean.bedroom_ac_i_feel`
-changes state, condition: AC not off, sends state command with I Feel overlay.
-
-### Hardcoded Entities
-
-The following entity IDs are hardcoded in `configuration.yaml` (climate block):
-- `sensor.temp_tuya_screen_temperature` — I Feel temperature source
-- `input_boolean.bedroom_ac_i_feel` — I Feel toggle helper
-- `input_select.bedroom_ac_hvac_mode` — mode helper
-- `input_number.bedroom_ac_target_temperature` — temperature helper
-- `input_select.bedroom_ac_fan_mode` — fan helper
-- `remote.tuya_ir_remote_control` — Tuya IR blaster
-
 ---
 
 ## Known Limitations / Not Decoded
@@ -315,26 +240,3 @@ The following entity IDs are hardcoded in `configuration.yaml` (climate block):
 - **SWING / SLEEP / TIMER** — not captured.
 
 ---
-
-## Files
-
-| File | Purpose |
-|------|---------|
-| `kelon168.py` | Python generator with self-tests |
-| `climate_template_kelon168.yaml` | HA climate entity config |
-| `KELON168_README.md` | This file |
-
----
-
-## How to Continue in a New Chat
-
-Paste this context:
-
-> I have a KELON168 IR AC controlled via Tuya IR blaster in Home Assistant.
-> Protocol is fully reverse-engineered. Python generator in kelon168.py.
-> HA uses climate_template (litinoveweedle fork) + script.bedroom_ac_ir_send.
-> Power ON = TURBO frame + state frame. Power OFF = TURBO frame → power toggle frame (guaranteed).
-> Key entities: remote.tuya_ir_remote_control, climate.bedroom_ac,
-> sensor.temp_tuya_screen_temperature (I Feel), input_boolean.bedroom_ac_i_feel.
-
-Then attach kelon168.py and this README.
