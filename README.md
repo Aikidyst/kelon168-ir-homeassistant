@@ -20,13 +20,13 @@ a guarantee: check that your remote matches before relying on it.
 | **Kelon168** | Kelon, Hisense, Electra, Tadiran, Airwell, Emailair, Tornado | Verified on hardware: Tornado MASTER-17A PLUS (power on and off, mode, temperature, fan) |
 | **Electra protocol** (untested) | Electra Classic INV 17 / AXW12DCS (remote YKR-M/003E), AEG, AUX, Centek, Electrolux, Frigidaire, Subtropic | **Untested.** Built from the IRremoteESP8266 layout only, never tried on a unit; the power bit and swing bits are guesses |
 | **Kelon168, Hisense variant** (untested) | Hisense AST-09UW4RVETG00A (remote DG11R2-01) | **Untested.** Same protocol, driven with button frames and a three frame power off, following IRremoteESP8266 and an independent experimental integration; see [`docs/protocol-kelon168-hisense.md`](docs/protocol-kelon168-hisense.md) |
-| **Coolix** | Elco, Electra (A INV 170 / WMD12DCA), Beko and Midea units that send Coolix frames, and other Coolix remotes | Frames verified against 13 captures from an Elco ELCO 15 / WMD12FXN remote (remote S08N3). The same remote also operates an Electra A INV 170 / WMD12DCA. Beko BINR 070/071 and Midea MS12FU / MSABAU-07 are listed as Coolix in IRremoteESP8266 but not tested here. Hardware test of the integration pending |
+| **Coolix** | Elco, Electra (A INV 170 / WMD12DCA), Beko and Midea units that send Coolix frames, and other Coolix remotes | Frames verified against 13 captures from an Elco ELCO 15 / WMD12FXN remote (remote S08N3). The same remote also operates an Electra A INV 170 / WMD12DCA. Beko BINR 070/071 and Midea MS12FU / MSABAU-07 are listed as Coolix in IRremoteESP8266 but not tested here. Hardware test on the Elco: power on and off, cool, heat, dry, fan only, auto, temperature and fan high all work |
 
 Coolix remotes send 48 bits twice, every byte followed by its inverse, starting `B2 4D`. Fan only is
 mode 4 with temperature code `E`. There is no power on command (any state frame turns the unit on);
 power off and swing are fixed frames, and swing is a toggle so it is not exposed. I Feel puts the
-room temperature in the low 5 bits of the fan byte (from the open source Coolix layout, not yet
-verified on the unit). Details are in [`docs/protocol-coolix.md`](docs/protocol-coolix.md).
+room temperature in the low 5 bits of the fan byte and sets the zone follow bits, matching a frame
+captured from the Elco remote (whether the unit acts on it is still being tested). Details are in [`docs/protocol-coolix.md`](docs/protocol-coolix.md).
 
 Electra units are not all one protocol. In this project the Electra A INV 170 / WMD12DCA is Coolix,
 Israeli Electra units are often Kelon168, and the YKR-remote units use the separate Electra protocol
@@ -185,7 +185,7 @@ What each protocol is based on:
 |--------|-------|
 | Haier AC176 | Captures from the Tadiran Air One INV 180 remote, see [`docs/protocol-haier-ac176.md`](docs/protocol-haier-ac176.md) |
 | Kelon168 | Captures from the Tornado MASTER-17A PLUS remote, checked against the [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266) `ir_Kelon` driver and the [original Kelon reverse engineering](https://blog.depau.eu/2021/06/12/ir-remote-reveng/) by Davide Depau |
-| Coolix | 13 captures from the Elco ELCO 15 / WMD12FXN remote. The I Feel sensor field comes from the IRremoteESP8266 `ir_Coolix` layout and has not been verified on a unit |
+| Coolix | 13 captures from the Elco ELCO 15 / WMD12FXN remote. The I Feel frame (sensor field and zone follow bits) was captured from the remote and matches the IRremoteESP8266 layout; the unit's reaction to it is still being tested |
 | Electra protocol | IRremoteESP8266 `ir_Electra` layout only, untested |
 
 Related projects and references:

@@ -61,8 +61,13 @@ class AcState:
     sensor_temp: int | None = None  # I Feel room temperature in C, None = off
 
 
-def _with_inverse(*values: int) -> bytes:
-    out = bytearray([0xB2, 0x4D])
+_ZONE_FOLLOW_HEAD = 0x08  # first byte 0xBA instead of 0xB2
+_ZONE_FOLLOW_TAIL = 0x02  # bit 1 of the mode/temperature byte
+
+
+def _with_inverse(*values: int, zone_follow: bool = False) -> bytes:
+    head = 0xB2 | (_ZONE_FOLLOW_HEAD if zone_follow else 0)
+    out = bytearray([head, ~head & 0xFF])
     for v in values:
         out += bytes([v & 0xFF, ~v & 0xFF])
     return bytes(out)
@@ -85,19 +90,24 @@ def build_frame(state: AcState) -> bytes:
         code = _FAN_ONLY_CODE
     else:
         code = _TEMP_CODE[max(MIN_TEMP, min(MAX_TEMP, int(state.temp)))]
-    return _with_inverse(fan_byte, (code << 4) | _MODE_NIBBLE[state.mode])
+    # a frame that carries a room temperature also sets the zone follow bits, as the remote's own
+    # I Feel frames do (captured from the Elco remote); without them the unit may ignore the value
+    follow = state.sensor_temp is not None
+    tail = (code << 4) | _MODE_NIBBLE[state.mode] | (_ZONE_FOLLOW_TAIL if follow else 0)
+    return _with_inverse(fan_byte, tail, zone_follow=follow)
 
 
 def decode_frame(frame: bytes) -> dict:
     """Inverse of build_frame, for tests and diagnostics."""
-    if len(frame) != 6 or frame[0] != 0xB2 or frame[1] != 0x4D:
+    if len(frame) != 6 or frame[0] not in (0xB2, 0xBA) or frame[1] != ~frame[0] & 0xFF:
         raise ValueError("not a Coolix frame")
+    follow = frame[0] == 0xBA
     if frame[2] != ~frame[3] & 0xFF or frame[4] != ~frame[5] & 0xFF:
         raise ValueError("inverse bytes do not match")
     fan_byte, tm = frame[2], frame[4]
     if frame in (OFF_FRAME, SWING_FRAME):
         return {"command": "off" if frame == OFF_FRAME else "swing"}
-    code, nib = tm >> 4, tm & 0xF
+    code, nib = tm >> 4, tm & 0xC
     sensor = fan_byte & 0x1F
     fan_bits = fan_byte >> 5
     if code == _FAN_ONLY_CODE and nib == 4:
@@ -111,6 +121,7 @@ def decode_frame(frame: bytes) -> dict:
         "temp": None if mode == "fan_only" else temp,
         "fan": None if mode in ("dry", "auto") else fan,
         "sensor": None if sensor == _NO_SENSOR else sensor,
+        "zone_follow": follow,
     }
 
 

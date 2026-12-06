@@ -20,6 +20,15 @@ for state, hexs in CAPTURED:
     want = bytes.fromhex(hexs.replace(" ", ""))
     got = c.build_frame(state)
     assert got == want, (state, got.hex(), want.hex())
+# I Feel frame captured from the Elco remote with its sensor active: heat 20, medium fan, room 22 C.
+# The remote also sets the zone follow bits (first byte BA, bit 1 of the last data byte).
+ifeel = c.build_frame(A("heat", 20, "medium", 22))
+assert ifeel == bytes.fromhex("BA4556A92ED1"), ifeel.hex()
+assert c.decode_frame(ifeel) == {
+    "mode": "heat", "temp": 20, "fan": "medium", "sensor": 22, "zone_follow": True,
+}
+# without a sensor value the zone follow bits stay clear
+assert c.build_frame(A("heat", 20, "medium"))[0] == 0xB2
 assert c.OFF_FRAME == bytes.fromhex("B24D7B84E01F")
 assert c.SWING_FRAME == bytes.fromhex("B24D6B94E01F")
 

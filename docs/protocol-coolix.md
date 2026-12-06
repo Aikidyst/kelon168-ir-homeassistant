@@ -84,9 +84,12 @@ turned the unit on.
 ## I Feel (not verified on the unit)
 
 The low 5 bits of the fan byte carry the room sensor temperature in C (`1F` means "no value").
-This comes from the open source IRremoteESP8266 Coolix layout, not from a capture: the project chose
-to use that source. The library also describes two "zone follow" bits, which this integration does not
-use. Readings are clamped to 0-30 because `1F` is reserved.
+A frame that carries a reading also sets two "zone follow" bits: the first byte becomes `BA` (inverse
+`45`) instead of `B2`, and bit 1 of the last data byte is set. Both facts were captured from the Elco
+remote with its sensor active: `BA 45 56 A9 2E D1` is heat, 20 C, medium fan, room 22 C. The sensor
+field matches the IRremoteESP8266 layout and the upstream `infrared-protocols` encoder. Readings are
+clamped to 0-30 because `1F` is reserved. Early versions left the zone follow bits out; the unit may
+have ignored the value because of that. Whether the unit acts on the reading is still being tested.
 
 ## Cross-check against the upstream encoder
 
