@@ -1,0 +1,35 @@
+# Backup of old bedroom AC helpers (UI-created), read from HA on 2026-12-06
+input_select:
+  bedroom_ac_hvac_mode:
+    name: Bedroom AC HVAC Mode
+    icon: mdi:air-conditioner
+    options: [off, cool, dry, fan_only, heat]
+    initial: "off"
+  bedroom_ac_fan_mode:
+    name: Bedroom AC Fan Mode
+    icon: mdi:fan
+    options: [auto, low, medium, high, turbo]
+    initial: auto
+
+input_number:
+  bedroom_ac_target_temperature:
+    name: Bedroom AC Target Temperature
+    icon: mdi:thermometer
+    min: 16
+    max: 30
+    step: 1
+    mode: box
+    unit_of_measurement: "°C"
+
+input_boolean:
+  bedroom_ac_i_feel:
+    name: Bedroom AC I Feel
+    icon: mdi:thermometer-probe
+
+# Related, not part of the AC set but used by it:
+#   sensor.temp_tuya_screen_temperature  (I Feel temperature source)
+#   sensor.flat_temp                     (group helper, "last" of living_room_temp, temp_tuya_screen, temp_tuya)
+#   climate.bedroom_ac_2                 (platform climate_template, unique_id bedroom_ac_kelon168,
+#                                         hvac_modes off/cool/heat/dry/fan_only, 16-30 step 1,
+#                                         fan_modes auto/low/medium/high) -- currently unavailable.
+#                                         Its YAML definition is NOT readable through the HA API.
