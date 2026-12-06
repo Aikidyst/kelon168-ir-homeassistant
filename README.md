@@ -26,7 +26,7 @@ Coolix remotes send 48 bits twice, every byte followed by its inverse, starting 
 mode 4 with temperature code `E`. There is no power on command (any state frame turns the unit on);
 power off and swing are fixed frames, and swing is a toggle so it is not exposed. I Feel puts the
 room temperature in the low 5 bits of the fan byte and sets the zone follow bits, matching a frame
-captured from the Elco remote (whether the unit acts on it is still being tested). Details are in [`docs/protocol-coolix.md`](docs/protocol-coolix.md).
+captured from the Elco remote (the frame is identical to the remote's own; the unit beeps and accepts it, but it has no display, so its use of the value was not observed). Details are in [`docs/protocol-coolix.md`](docs/protocol-coolix.md).
 
 Electra units are not all one protocol. In this project the Electra A INV 170 / WMD12DCA is Coolix,
 Israeli Electra units are often Kelon168, and the YKR-remote units use the separate Electra protocol
@@ -49,7 +49,7 @@ Kelon168 remotes send 168 bits, with `0x83 0x06` as the first two bytes. See
 | Fan Auto / Low / Medium / High | yes | yes | yes |
 | Turbo / Quiet presets | yes | no | no |
 | Vertical and horizontal swing | yes | no | no |
-| I Follow / I Feel (room sensor sent to the unit) | yes | yes | yes (unverified) |
+| I Follow / I Feel (room sensor sent to the unit) | yes | yes | yes |
 
 ---
 
@@ -185,7 +185,7 @@ What each protocol is based on:
 |--------|-------|
 | Haier AC176 | Captures from the Tadiran Air One INV 180 remote, see [`docs/protocol-haier-ac176.md`](docs/protocol-haier-ac176.md) |
 | Kelon168 | Captures from the Tornado MASTER-17A PLUS remote, checked against the [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266) `ir_Kelon` driver and the [original Kelon reverse engineering](https://blog.depau.eu/2021/06/12/ir-remote-reveng/) by Davide Depau |
-| Coolix | 13 captures from the Elco ELCO 15 / WMD12FXN remote. The I Feel frame (sensor field and zone follow bits) was captured from the remote and matches the IRremoteESP8266 layout; the unit's reaction to it is still being tested |
+| Coolix | 13 captures from the Elco ELCO 15 / WMD12FXN remote. The I Feel frame (sensor field and zone follow bits) was captured from the remote and matches the IRremoteESP8266 layout; the unit accepts it with a beep, its use of the value was not observed |
 | Electra protocol | IRremoteESP8266 `ir_Electra` layout only, untested |
 
 Related projects and references:
