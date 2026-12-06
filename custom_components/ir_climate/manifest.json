@@ -4,10 +4,10 @@
   "codeowners": [],
   "config_flow": true,
   "dependencies": ["infrared"],
-  "documentation": "https://github.com/Aikidyst/kelon168-ir-homeassistant",
+  "documentation": "https://github.com/Aikidyst/ha-infrared-climate",
   "integration_type": "device",
   "iot_class": "assumed_state",
-  "issue_tracker": "https://github.com/Aikidyst/kelon168-ir-homeassistant/issues",
+  "issue_tracker": "https://github.com/Aikidyst/ha-infrared-climate/issues",
   "requirements": [],
   "version": "0.2.0"
 }
