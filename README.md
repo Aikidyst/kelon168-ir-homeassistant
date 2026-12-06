@@ -18,13 +18,20 @@ a guarantee: check that your remote matches before relying on it.
 |--------|----------------|-----------|
 | **Haier AC176** | Tadiran Air One INV | Tadiran Air One INV 180 (working: cool, heat, dry, fan, turbo, quiet, swing, I Follow) |
 | **Kelon168** | Kelon, Hisense, Electra, Tadiran, Airwell, Emailair, Tornado | Verified on hardware: Tornado MASTER-17A PLUS (power on and off, mode, temperature, fan) |
-| **Coolix** | Elco, Electra (A INV 170 / WMD12DCA), and other Coolix remotes | Frames verified against 13 captures from an Elco ELCO 15 / WMD12FXN remote (remote S08N3). The same remote also operates an Electra A INV 170 / WMD12DCA, so that unit speaks Coolix too. Hardware test of the integration pending |
+| **Electra protocol** (untested) | Electra Classic INV 17 / AXW12DCS (remote YKR-M/003E), AEG, AUX, Centek, Electrolux, Frigidaire, Subtropic | **Untested.** Built from the IRremoteESP8266 layout only, never tried on a unit; the power bit and swing bits are guesses |
+| **Coolix** | Elco, Electra (A INV 170 / WMD12DCA), Beko and Midea units that send Coolix frames, and other Coolix remotes | Frames verified against 13 captures from an Elco ELCO 15 / WMD12FXN remote (remote S08N3). The same remote also operates an Electra A INV 170 / WMD12DCA. Beko BINR 070/071 and Midea MS12FU / MSABAU-07 are listed as Coolix in IRremoteESP8266 but not tested here. Hardware test of the integration pending |
 
 Coolix remotes send 48 bits twice, every byte followed by its inverse, starting `B2 4D`. Fan only is
 mode 4 with temperature code `E`. There is no power on command (any state frame turns the unit on);
 power off and swing are fixed frames, and swing is a toggle so it is not exposed. I Feel puts the
 room temperature in the low 5 bits of the fan byte (from the open source Coolix layout, not yet
 verified on the unit). Details are in `custom_components/ir_climate/coolix.py`.
+
+Electra units are not all one protocol. In this project the Electra A INV 170 / WMD12DCA is Coolix,
+Israeli Electra units are often Kelon168, and the YKR-remote units use the separate Electra protocol
+(untested here). The older RC-3 Electra remotes use yet another protocol that is not supported.
+Coolix is also used by Midea-built units sold under many brand names, so any unit whose remote sends
+`B2 4D` should be tried with the Coolix model.
 
 Not every Electra is Kelon168 or Coolix. To tell which family a unit uses, capture one frame from its
 remote: `83 06` at the start is Kelon168, `B2 4D` is Coolix. Anything else (for example the
@@ -96,11 +103,12 @@ custom_components/ir_climate/   the integration
   protocol.py                   Haier AC176 frame builder
   kelon168.py                   Kelon168 frame builder
   coolix.py                     Coolix frame builder
+  electra.py                    Electra frame builder (untested)
 docs/protocol.md                Kelon168 protocol notes
 tests/                          offline tests (no Home Assistant needed)
 ```
 
-Run the tests with `python3 -I tests/test_kelon168.py`, `python3 -I tests/test_coolix.py` and `python3 -I tests/test_entity_stub.py`.
+Run the tests with `python3 -I tests/test_kelon168.py`, `python3 -I tests/test_coolix.py`, `python3 -I tests/test_electra.py` and `python3 -I tests/test_entity_stub.py`.
 
 ---
 
