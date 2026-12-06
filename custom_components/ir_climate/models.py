@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from . import coolix, electra, kelon168, protocol
+from . import coolix, electra, kelon168, kelon168_hisense as hisense, protocol
 
 
 @dataclass(frozen=True)
@@ -43,6 +43,7 @@ class ModelSpec:
     max_temp: int
     modulation: int
     build: Callable[[UnitState, UnitState], Frames]
+    frame_delay: float = 0.0  # seconds to wait between the frames of one change
 
 
 def _build_air_one(prev: UnitState, new: UnitState) -> Frames:
@@ -92,6 +93,39 @@ def _build_electra(prev: UnitState, new: UnitState) -> Frames:
     return [electra.build_timings(state)]
 
 
+def _build_hisense(prev: UnitState, new: UnitState) -> Frames:
+    if new.power and not prev.power:
+        return [
+            hisense.turbo_timings(),
+            hisense.frame_timings(hisense.state_after_turbo(new.mode, new.temp, new.fan)),
+        ]
+    if not new.power:
+        if not prev.power:
+            return []
+        return [
+            hisense.turbo_timings(),
+            hisense.frame_timings(
+                hisense.button_frame("fan_only", prev.temp, prev.fan, powered=True, command="mode")
+            ),
+            hisense.frame_timings(
+                hisense.button_frame("fan_only", prev.temp, prev.fan, powered=False, command="power")
+            ),
+        ]
+    if new.mode != prev.mode:
+        command = "mode"
+    elif new.temp != prev.temp:
+        command = "temperature"
+    elif new.fan != prev.fan:
+        command = "fan"
+    else:
+        return []  # nothing the unit would see (this variant has no I Feel)
+    return [
+        hisense.frame_timings(
+            hisense.button_frame(new.mode, new.temp, new.fan, powered=True, command=command)
+        )
+    ]
+
+
 AIR_ONE_INV = ModelSpec(
     key="air_one_inv",
     name="Haier AC176 family (Tadiran Air One INV)",
@@ -122,6 +156,23 @@ KELON168 = ModelSpec(
     max_temp=kelon168.MAX_TEMP,
     modulation=kelon168.MODULATION_HZ,
     build=_build_kelon168,
+)
+
+KELON168_HISENSE = ModelSpec(
+    key="kelon168_hisense",
+    name="Kelon168, Hisense variant (AST-09UW4RVETG00A, remote DG11R2-01) - untested",
+    manufacturer="Hisense",
+    device_model="AST-09UW4RVETG00A (untested)",
+    modes=hisense.MODES,
+    fans=hisense.FANS,
+    presets=("none",),
+    swing_v=(),
+    swing_h=(),
+    min_temp=hisense.MIN_TEMP,
+    max_temp=hisense.MAX_TEMP,
+    modulation=hisense.MODULATION_HZ,
+    build=_build_hisense,
+    frame_delay=hisense.FRAME_DELAY,
 )
 
 ELCO_COOLIX = ModelSpec(
@@ -157,6 +208,6 @@ ELECTRA = ModelSpec(
 )
 
 MODELS: dict[str, ModelSpec] = {
-    m.key: m for m in (AIR_ONE_INV, KELON168, ELCO_COOLIX, ELECTRA)
+    m.key: m for m in (AIR_ONE_INV, KELON168, KELON168_HISENSE, ELCO_COOLIX, ELECTRA)
 }
 DEFAULT_MODEL = AIR_ONE_INV.key
