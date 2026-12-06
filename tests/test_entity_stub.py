@@ -196,9 +196,25 @@ async def coolix_model():
     tm = SENT[-1].get_raw_timings(); assert len(tm) == 199 and tm[0] > 0 and tm[-1] > 0
     print("coolix OK")
 
+from ir_climate import electra as el  # noqa: E402
+
+async def electra_model():
+    SENT.clear()
+    entry, ent, states = new_entity("electra")
+    await ent.async_added_to_hass()
+    await ent.async_set_temperature(temperature=26)
+    assert SENT == []
+    await ent.async_set_hvac_mode(climate.HVACMode.COOL)
+    assert SENT[-1].get_raw_timings() == el.build_timings(el.AcState("cool", 26, "auto", True))
+    await ent.async_turn_off()
+    assert SENT[-1].get_raw_timings() == el.build_timings(el.AcState("cool", 26, "auto", False))
+    SENT.clear(); await ent.async_turn_off(); assert SENT == []
+    print("electra OK")
+
 async def main():
     await air_one()
     await kelon()
     await coolix_model()
+    await electra_model()
 
 asyncio.run(main())

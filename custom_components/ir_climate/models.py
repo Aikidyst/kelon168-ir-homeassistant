@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from . import coolix, kelon168, protocol
+from . import coolix, electra, kelon168, protocol
 
 
 @dataclass(frozen=True)
@@ -82,6 +82,16 @@ def _build_coolix(prev: UnitState, new: UnitState) -> Frames:
     return [coolix.build_timings(state)]
 
 
+def _build_electra(prev: UnitState, new: UnitState) -> Frames:
+    if not new.power and not prev.power:
+        return []
+    state = electra.AcState(
+        mode=new.mode, temp=new.temp, fan=new.fan, power=new.power,
+        sensor_temp=new.follow_temp,
+    )
+    return [electra.build_timings(state)]
+
+
 AIR_ONE_INV = ModelSpec(
     key="air_one_inv",
     name="Haier AC176 family (Tadiran Air One INV)",
@@ -130,7 +140,23 @@ ELCO_COOLIX = ModelSpec(
     build=_build_coolix,
 )
 
+ELECTRA = ModelSpec(
+    key="electra",
+    name="Electra protocol (Electra Classic INV, AEG, AUX, Centek, Electrolux) - untested",
+    manufacturer="Electra",
+    device_model="Electra protocol (untested)",
+    modes=electra.MODES,
+    fans=electra.FANS,
+    presets=("none",),
+    swing_v=(),
+    swing_h=(),
+    min_temp=electra.MIN_TEMP,
+    max_temp=electra.MAX_TEMP,
+    modulation=electra.MODULATION_HZ,
+    build=_build_electra,
+)
+
 MODELS: dict[str, ModelSpec] = {
-    m.key: m for m in (AIR_ONE_INV, KELON168, ELCO_COOLIX)
+    m.key: m for m in (AIR_ONE_INV, KELON168, ELCO_COOLIX, ELECTRA)
 }
 DEFAULT_MODEL = AIR_ONE_INV.key
