@@ -31,5 +31,16 @@
         "name": "I Follow"
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "I Follow settings",
+        "description": "A changed room temperature is sent to the air conditioner at most once per interval.",
+        "data": {
+          "ifollow_interval": "Minimum seconds between temperature updates"
+        }
+      }
+    }
   }
 }

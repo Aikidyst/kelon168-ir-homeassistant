@@ -9,11 +9,14 @@ from homeassistant.components.infrared import (
     DOMAIN as INFRARED_DOMAIN,
     async_get_emitters,
 )
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -21,7 +24,18 @@ from homeassistant.helpers.selector import (
     TextSelector,
 )
 
-from .const import CONF_EMITTER, CONF_MODEL, CONF_NAME, CONF_SENSOR, DEFAULT_NAME, DOMAIN
+from .const import (
+    CONF_EMITTER,
+    CONF_IFOLLOW_INTERVAL,
+    CONF_MODEL,
+    CONF_NAME,
+    CONF_SENSOR,
+    DEFAULT_IFOLLOW_INTERVAL,
+    DEFAULT_NAME,
+    DOMAIN,
+    MAX_IFOLLOW_INTERVAL,
+    MIN_IFOLLOW_INTERVAL,
+)
 from .models import DEFAULT_MODEL, MODELS
 
 
@@ -58,6 +72,37 @@ def _user_schema(hass: HomeAssistant) -> probatio.Schema:
     )
 
 
+class IrClimateOptionsFlow(OptionsFlow):
+    """Per air conditioner settings that can change at any time."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        schema = probatio.Schema(
+            {
+                probatio.Required(
+                    CONF_IFOLLOW_INTERVAL, default=DEFAULT_IFOLLOW_INTERVAL
+                ): NumberSelector(
+                    NumberSelectorConfig(
+                        min=MIN_IFOLLOW_INTERVAL,
+                        max=MAX_IFOLLOW_INTERVAL,
+                        step=10,
+                        unit_of_measurement="s",
+                        mode=NumberSelectorMode.BOX,
+                    )
+                )
+            }
+        )
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                schema, self.config_entry.options
+            ),
+        )
+
+
 class IrClimateConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle the config flow.
 
@@ -65,6 +110,11 @@ class IrClimateConfigFlow(ConfigFlow, domain=DOMAIN):
     """
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> IrClimateOptionsFlow:
+        return IrClimateOptionsFlow()
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -82,9 +132,9 @@ class IrClimateConfigFlow(ConfigFlow, domain=DOMAIN):
         if not async_get_emitters(self.hass):
             return self.async_abort(reason="no_infrared_emitters")
         if user_input is not None:
-            return self.async_update_reload_and_abort(
-                entry, data_updates=user_input
-            )
+            # an empty sensor field means "no sensor", so it must also leave the old value out
+            data = {k: v for k, v in entry.data.items() if k != CONF_SENSOR}
+            return self.async_update_reload_and_abort(entry, data={**data, **user_input})
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(

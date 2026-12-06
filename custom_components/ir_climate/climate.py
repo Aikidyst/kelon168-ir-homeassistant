@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 import logging
+import time
 from typing import Any
 
 from homeassistant.components.climate import (
@@ -36,7 +37,8 @@ from .const import (
     CONF_SENSOR,
     DEFAULT_NAME,
     DOMAIN,
-    IFOLLOW_DEBOUNCE_SECONDS,
+    CONF_IFOLLOW_INTERVAL,
+    DEFAULT_IFOLLOW_INTERVAL,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -78,6 +80,12 @@ class IrClimate(InfraredEmitterConsumerEntity, ClimateEntity, RestoreEntity):
         self._infrared_emitter_entity_id = entry.data[CONF_EMITTER]
         self._sensor_entity_id: str | None = entry.data.get(CONF_SENSOR)
         self._ifollow_timer: CALLBACK_TYPE | None = None
+        self._ifollow_interval: float = float(
+            entry.options.get(CONF_IFOLLOW_INTERVAL, DEFAULT_IFOLLOW_INTERVAL)
+        )
+        # sensor value and time of the last frame that carried one
+        self._follow_sent: int | None = None
+        self._follow_sent_at: float = 0.0
         self._attr_unique_id = entry.entry_id
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
@@ -145,10 +153,14 @@ class IrClimate(InfraredEmitterConsumerEntity, ClimateEntity, RestoreEntity):
         async with rt.send_lock:
             prev = rt.ac_state
             new = replace(prev, **changes)
-            frames = self._spec.build(prev, replace(new, follow_temp=self._follow_value()))
+            follow = self._follow_value()
+            frames = self._spec.build(prev, replace(new, follow_temp=follow))
             for timings in frames:
                 await self._send_command(IrCommand(timings, self._spec.modulation))
             rt.ac_state = new
+            if frames and follow is not None:
+                self._follow_sent = follow
+                self._follow_sent_at = time.monotonic()
         self._sync_attrs()
         self.async_write_ha_state()
 
@@ -214,18 +226,22 @@ class IrClimate(InfraredEmitterConsumerEntity, ClimateEntity, RestoreEntity):
     # ---------- I Follow ----------
     @callback
     def _async_sensor_changed(self, event: Event[EventStateChangedData]) -> None:
-        """Resend with the new sensor value once it has been steady for a while."""
+        """Send a changed sensor value, at most once per interval."""
         if not (self._runtime.ifollow_enabled and self._powered):
             return
         if self._ifollow_timer is not None:
-            self._ifollow_timer()
+            return  # a resend is already scheduled and will use the latest value
+        value = self._follow_value()
+        if value is None or value == self._follow_sent:
+            return
 
         async def _resend(_now: Any) -> None:
             self._ifollow_timer = None
             if self._runtime.ifollow_enabled and self._powered:
                 await self._async_send()
 
-        self._ifollow_timer = async_call_later(self.hass, IFOLLOW_DEBOUNCE_SECONDS, _resend)
+        wait = self._ifollow_interval - (time.monotonic() - self._follow_sent_at)
+        self._ifollow_timer = async_call_later(self.hass, max(0.0, wait), _resend)
 
     async def _async_ifollow_changed(self) -> None:
         """Called by the I Follow switch: resend now so the unit sees the change."""

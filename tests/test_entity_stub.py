@@ -70,10 +70,10 @@ from ir_climate import protocol as p  # noqa: E402
 from ir_climate import kelon168 as kl  # noqa: E402
 from ir_climate.models import MODELS  # noqa: E402
 
-def new_entity(model="air_one_inv", sensor="sensor.room"):
+def new_entity(model="air_one_inv", sensor="sensor.room", options=None):
     data = {"infrared_emitter_entity_id": "infrared.rm4m", "model": model, "name": "AC"}
     if sensor: data["temperature_sensor_entity_id"] = sensor
-    entry = SimpleNamespace(entry_id="abc", data=data,
+    entry = SimpleNamespace(entry_id="abc", data=data, options=options or {},
                             runtime_data=pkg.IrClimateRuntimeData(spec=MODELS[model]))
     ent = climate.IrClimate(entry)
     states = {"sensor.room": SimpleNamespace(state="23.6")}
@@ -104,8 +104,15 @@ async def air_one():
     sw = switch.IFollowSwitch(entry)
     await sw.async_turn_on()
     assert SENT[-1].get_raw_timings() == air(mode="heat", temp=27, fan="high", swing_v=1, swing_h=6, ifollow_temp=24)
-    ent._async_sensor_changed(None); assert TIMERS and TIMERS[-1][0] == 180
-    n = len(SENT); states["sensor.room"] = SimpleNamespace(state="25.2")
+    # same whole degree: nothing scheduled
+    t0 = len(TIMERS); states["sensor.room"] = SimpleNamespace(state="24.4")
+    ent._async_sensor_changed(None); assert len(TIMERS) == t0
+    # a new degree right after a send waits for the rest of the interval
+    states["sensor.room"] = SimpleNamespace(state="25.2")
+    ent._async_sensor_changed(None); assert len(TIMERS) == t0 + 1 and 170 < TIMERS[-1][0] <= 180, TIMERS[-1][0]
+    # further changes while a resend is pending schedule nothing more
+    ent._async_sensor_changed(None); assert len(TIMERS) == t0 + 1
+    n = len(SENT)
     await TIMERS[-1][1](None); assert len(SENT) == n + 1
     assert SENT[-1].get_raw_timings() == air(mode="heat", temp=27, fan="high", swing_v=1, swing_h=6, ifollow_temp=25)
     await sw.async_turn_off()
@@ -119,6 +126,13 @@ async def air_one():
     assert SENT[-1].modulation == 38000
     st = ent._attr_supported_features
     assert st & climate.ClimateEntityFeature.PRESET_MODE and st & climate.ClimateEntityFeature.SWING_HORIZONTAL_MODE
+    # interval option
+    entry2, ent2, states2 = new_entity(options={"ifollow_interval": 60})
+    entry2.runtime_data.ifollow_changed = ent2._async_ifollow_changed
+    await ent2.async_turn_on(); sw2 = switch.IFollowSwitch(entry2); await sw2.async_turn_on()
+    states2["sensor.room"] = SimpleNamespace(state="26.0")
+    t0 = len(TIMERS); ent2._async_sensor_changed(None)
+    assert len(TIMERS) == t0 + 1 and 50 < TIMERS[-1][0] <= 60, TIMERS[-1][0]
     print("air one OK, frames:", len(SENT))
 
 def kel(**kw):
