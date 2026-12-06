@@ -122,7 +122,7 @@ class IrClimate(InfraredEmitterConsumerEntity, ClimateEntity, RestoreEntity):
     def _sync_attrs(self) -> None:
         st = self._runtime.ac_state
         self._attr_hvac_mode = _MODE_TO_HA[st.mode] if st.power else HVACMode.OFF
-        self._attr_target_temperature = float(st.temp)
+        self._attr_native_target_temperature = float(st.temp)
         self._attr_fan_mode = _FAN_HA[st.fan]
         if self._spec.swing_v:
             self._attr_swing_mode = st.swing_v
